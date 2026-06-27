@@ -71,60 +71,70 @@ export default function ResumeAnalyzer() {
   const [builderEmail, setBuilderEmail] = useState('alex.johnson@email.com');
   const [builderPhone, setBuilderPhone] = useState('+91 98765 43210');
   const [builderLocation, setBuilderLocation] = useState('Bangalore, India');
-  const [builderSkills, setBuilderSkills] = useState('React, TypeScript, Node.js, AWS, MongoDB');
+  const [builderSkills, setBuilderSkills] = useState('React, TypeScript, Node.js, Python, AWS, Docker, MongoDB, GraphQL, Git, CI/CD');
   const [builderBullets, setBuilderBullets] = useState([
-    'Led development of a scalable cloud-first e-commerce frontend architecture.',
+    'Led development of a scalable cloud-first e-commerce frontend architecture, improving speed by 25%.',
     'Optimized database queries decreasing page loads by 35% across all client portals.',
-    'Integrated payments gateways and configured CI/CD deployment runs.'
+    'Integrated payments gateways and configured CI/CD deployment runs in 2 hours.'
   ]);
   const [builderCerts, setBuilderCerts] = useState('AWS Cloud Practitioner, Meta Frontend Dev');
   const [builderCollege, setBuilderCollege] = useState(user.education.college);
   const [builderDegree, setBuilderDegree] = useState(user.education.degree);
   const [builderCgpa, setBuilderCgpa] = useState(user.education.cgpa);
 
-  const [builderScore, setBuilderScore] = useState(65);
+  const [builderScore, setBuilderScore] = useState(95);
+  const [showExportModal, setShowExportModal] = useState(false);
+  const [copied, setCopied] = useState(false);
 
   // Dynamic ATS scoring calculation based on inputs
   useEffect(() => {
-    let score = 50;
+    let score = 0;
 
-    // Check basic details
-    if (builderName && builderRole && builderEmail && builderPhone && builderLocation) score += 10;
+    // Contact info
+    if (builderName && builderRole && builderEmail && builderPhone && builderLocation) score += 15;
     
-    // Check skills volume
+    // Skills volume
     const skillList = builderSkills.split(',').map(s => s.trim()).filter(Boolean);
-    if (skillList.length > 3) score += 10;
-    if (skillList.length > 6) score += 5;
+    if (skillList.length >= 8) score += 15;
+    else if (skillList.length >= 4) score += 10;
 
-    // Check certifications
-    if (builderCerts.trim().length > 5) score += 5;
+    // Certifications
+    if (builderCerts.trim().length > 5) score += 10;
 
-    // Check bullet points keyword scans
+    // Education
+    if (builderDegree && builderCollege && builderCgpa) score += 10;
+
+    // Bullets volume
+    if (builderBullets.length >= 3) score += 15;
+    else if (builderBullets.length >= 1) score += 5;
+
+    // Bullets keywords and verbs checks
     let actionVerbs = 0;
     let metricsFound = 0;
-    const keywords = ['led', 'optimized', 'integrated', 'architected', 'managed', 'reduced', 'designed', '%', 'decreased', 'increased', 'ms', 'lakh', 'crore'];
-    
+    const verbs = ['led', 'optimized', 'integrated', 'architected', 'managed', 'configured', 'designed', 'built', 'reduced', 'increased'];
+    const metrics = ['%', 'ms', 'lakh', 'crore', 'average', 'reduction', 'increase', 'seconds', 'hours', '0', '1', '2', '3', '4', '5', '6', '7', '8', '9'];
+
     builderBullets.forEach((bullet) => {
       const lower = bullet.toLowerCase();
-      keywords.forEach((word) => {
-        if (lower.includes(word)) {
-          if (word === '%' || word === 'ms' || word === 'reduced' || word === 'increased') {
-            metricsFound++;
-          } else {
-            actionVerbs++;
-          }
-        }
-      });
+      if (verbs.some(w => lower.includes(w))) {
+        actionVerbs++;
+      }
+      if (metrics.some(w => lower.includes(w))) {
+        metricsFound++;
+      }
     });
 
-    score += Math.min(15, actionVerbs * 3);
-    score += Math.min(15, metricsFound * 4);
+    if (actionVerbs >= 3) score += 15;
+    else if (actionVerbs >= 1) score += 10;
+
+    if (metricsFound >= 2) score += 20;
+    else if (metricsFound >= 1) score += 10;
 
     setBuilderScore(Math.min(100, score));
-  }, [builderName, builderRole, builderEmail, builderPhone, builderLocation, builderSkills, builderBullets, builderCerts]);
+  }, [builderName, builderRole, builderEmail, builderPhone, builderLocation, builderSkills, builderBullets, builderCerts, builderDegree, builderCollege, builderCgpa]);
 
   const handleAddBullet = () => {
-    setBuilderBullets(prev => [...prev, 'New action-oriented professional achievement bullet point.']);
+    setBuilderBullets(prev => [...prev, 'New action-oriented professional achievement bullet point including 10% metric.']);
   };
 
   const handleUpdateBullet = (idx, text) => {
@@ -324,9 +334,75 @@ export default function ResumeAnalyzer() {
               <h3 className="font-bold text-sm text-primary">Resume Form Editor</h3>
               <div className="flex items-center gap-2">
                 <span className="text-[10px] text-muted font-bold uppercase">Real-Time ATS Grade</span>
-                <span className={`badge ${builderScore >= 80 ? 'badge-emerald' : 'badge-amber'} text-xs font-black px-2 py-0.5`}>
+                <span className={`badge ${builderScore >= 85 ? 'badge-emerald' : 'badge-amber'} text-xs font-black px-2 py-0.5 animate-pulse`}>
                   {builderScore}/100
                 </span>
+              </div>
+            </div>
+
+            {/* ATS Compliance Checklist */}
+            <div className="p-4 rounded-xl bg-secondary/50 border border-subtle space-y-2.5 text-xs text-secondary text-left">
+              <h4 className="font-bold text-xs text-primary flex items-center gap-1.5 border-b border-subtle pb-1.5">
+                <Sparkles className="h-4 w-4 text-indigo-400" />
+                ATS Compliance Checks
+              </h4>
+              <div className="space-y-2 font-medium">
+                <div className="flex items-center justify-between">
+                  <span>Contact Information (Complete)</span>
+                  {builderName && builderRole && builderEmail && builderPhone && builderLocation ? (
+                    <span className="text-emerald-400 text-[10px] font-bold font-sans">✓ Passed (+15)</span>
+                  ) : (
+                    <span className="text-rose-400 text-[10px] font-bold font-sans">⚠ Incomplete</span>
+                  )}
+                </div>
+                <div className="flex items-center justify-between">
+                  <span>Technical Keywords (≥ 8 skills)</span>
+                  {builderSkills.split(',').map(s => s.trim()).filter(Boolean).length >= 8 ? (
+                    <span className="text-emerald-400 text-[10px] font-bold font-sans">✓ Passed (+15)</span>
+                  ) : (
+                    <span className="text-amber-400 text-[10px] font-bold font-sans">⚠ Add more skills</span>
+                  )}
+                </div>
+                <div className="flex items-center justify-between">
+                  <span>Certifications Added</span>
+                  {builderCerts.trim().length > 5 ? (
+                    <span className="text-emerald-400 text-[10px] font-bold font-sans">✓ Passed (+10)</span>
+                  ) : (
+                    <span className="text-amber-400 text-[10px] font-bold font-sans">⚠ Missing certs</span>
+                  )}
+                </div>
+                <div className="flex items-center justify-between">
+                  <span>Academic Details Included</span>
+                  {builderDegree && builderCollege && builderCgpa ? (
+                    <span className="text-emerald-400 text-[10px] font-bold font-sans">✓ Passed (+10)</span>
+                  ) : (
+                    <span className="text-amber-400 text-[10px] font-bold font-sans">⚠ Missing details</span>
+                  )}
+                </div>
+                <div className="flex items-center justify-between">
+                  <span>Experience Bullets (≥ 3 items)</span>
+                  {builderBullets.length >= 3 ? (
+                    <span className="text-emerald-400 text-[10px] font-bold font-sans">✓ Passed (+15)</span>
+                  ) : (
+                    <span className="text-amber-400 text-[10px] font-bold font-sans">⚠ Add more bullets</span>
+                  )}
+                </div>
+                <div className="flex items-center justify-between">
+                  <span>ATS Action Verbs (Led, Optimized...)</span>
+                  {builderBullets.filter(b => ['led', 'optimized', 'integrated', 'architected', 'managed', 'configured', 'designed', 'built', 'reduced', 'increased'].some(w => b.toLowerCase().includes(w))).length >= 3 ? (
+                    <span className="text-emerald-400 text-[10px] font-bold font-sans">✓ Passed (+15)</span>
+                  ) : (
+                    <span className="text-amber-400 text-[10px] font-bold font-sans">⚠ Add action verbs</span>
+                  )}
+                </div>
+                <div className="flex items-center justify-between">
+                  <span>Measurable Metrics (%, ms, numbers)</span>
+                  {builderBullets.filter(b => ['%', 'ms', 'lakh', 'crore', 'average', 'reduction', 'increase', 'seconds', 'hours', '0', '1', '2', '3', '4', '5', '6', '7', '8', '9'].some(w => b.toLowerCase().includes(w))).length >= 2 ? (
+                    <span className="text-emerald-400 text-[10px] font-bold font-sans">✓ Passed (+20)</span>
+                  ) : (
+                    <span className="text-amber-400 text-[10px] font-bold font-sans">⚠ Add quantifiable results</span>
+                  )}
+                </div>
               </div>
             </div>
 
@@ -451,8 +527,8 @@ export default function ResumeAnalyzer() {
               </div>
 
               <div className="flex gap-4 pt-2">
-                <button onClick={handlePrint} className="btn-primary flex-1 justify-center py-3 text-xs">
-                  <Printer className="h-4 w-4" /> Export ATS Resume PDF
+                <button onClick={() => setShowExportModal(true)} className="btn-primary flex-1 justify-center py-3 text-xs font-bold">
+                  <Printer className="h-4 w-4" /> Export ATS Resume
                 </button>
               </div>
 
@@ -522,6 +598,91 @@ export default function ResumeAnalyzer() {
           </div>
         </div>
       )}
+
+      {/* Export Modal Dialog */}
+      <AnimatePresence>
+        {showExportModal && (
+          <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              onClick={() => setShowExportModal(false)}
+              className="absolute inset-0 bg-primary/80 backdrop-blur-sm"
+            ></motion.div>
+            
+            <motion.div
+              initial={{ opacity: 0, scale: 0.95, y: 15 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.95, y: 15 }}
+              className="relative w-full max-w-lg rounded-3xl border border-subtle bg-card p-6 shadow-2xl z-10 flex flex-col gap-6"
+            >
+              <div className="flex items-center justify-between border-b border-subtle pb-3">
+                <div className="text-left">
+                  <h3 className="font-extrabold text-base text-primary">Export & Share Resume</h3>
+                  <p className="text-[10px] text-secondary mt-0.5">Save your ATS-optimized resume directly or share with recruiters.</p>
+                </div>
+                <button
+                  onClick={() => setShowExportModal(false)}
+                  className="rounded-lg p-1 text-secondary hover:bg-secondary/80 hover:text-primary transition-all"
+                >
+                  <Plus className="h-5 w-5 rotate-45" />
+                </button>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                {/* Download PDF Card */}
+                <button
+                  onClick={() => {
+                    setShowExportModal(false);
+                    handlePrint();
+                  }}
+                  className="flex flex-col items-center justify-center p-6 rounded-2xl bg-secondary/35 hover:bg-indigo-600/10 border border-subtle hover:border-indigo-500/30 transition-all text-center gap-3 group"
+                >
+                  <div className="p-3 rounded-full bg-indigo-500/10 text-indigo-400 group-hover:bg-indigo-500/20 transition-all">
+                    <Download className="h-6 w-6" />
+                  </div>
+                  <div>
+                    <h4 className="font-bold text-xs text-primary">Download PDF</h4>
+                    <p className="text-[9px] text-secondary mt-1">High-fidelity direct print to file.</p>
+                  </div>
+                </button>
+
+                {/* Share Link Card */}
+                <button
+                  onClick={() => {
+                    const shareLink = window.location.origin + "/resume/share/" + encodeURIComponent(builderName.toLowerCase().replace(/\s+/g, '-'));
+                    navigator.clipboard.writeText(shareLink);
+                    setCopied(true);
+                    addNotification('insight', `Shareable resume link generated & copied!`);
+                    addActivity('Generated shareable resume link', builderName);
+                    setTimeout(() => setCopied(false), 3000);
+                  }}
+                  className="flex flex-col items-center justify-center p-6 rounded-2xl bg-secondary/35 hover:bg-purple-600/10 border border-subtle hover:border-purple-500/30 transition-all text-center gap-3 group"
+                >
+                  <div className="p-3 rounded-full bg-purple-500/10 text-purple-400 group-hover:bg-purple-500/20 transition-all">
+                    <Sparkles className="h-6 w-6" />
+                  </div>
+                  <div>
+                    <h4 className="font-bold text-xs text-primary">{copied ? 'Copied Link!' : 'Shareable Link'}</h4>
+                    <p className="text-[9px] text-secondary mt-1">{copied ? 'Copied to clipboard' : 'Copy public link for recruiters.'}</p>
+                  </div>
+                </button>
+              </div>
+
+              {copied && (
+                <div className="p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 text-[10px] font-bold text-center animate-pulse">
+                  ✓ Public resume link copied to clipboard!
+                </div>
+              )}
+
+              <div className="text-[10px] text-muted text-center leading-relaxed">
+                Tip: When exporting PDF, check "Background graphics" and disable margins for a pixel-perfect resume formatting structure.
+              </div>
+            </motion.div>
+          </div>
+        )}
+      </AnimatePresence>
     </div>
   );
 }

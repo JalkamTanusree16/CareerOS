@@ -59,7 +59,7 @@ export default function Landing() {
             </span>
           </div>
         </div>
-        <Link to="/dashboard" className="btn-primary">
+        <Link to="/auth" className="btn-primary">
           <span>Enter App</span>
           <ArrowRight className="h-4 w-4" />
         </Link>
@@ -90,7 +90,7 @@ export default function Landing() {
           </p>
 
           <div className="mt-10 flex flex-col sm:flex-row gap-4 items-center justify-center">
-            <Link to="/dashboard" className="btn-primary text-base px-8 py-3.5 rounded-xl shadow-xl shadow-indigo-500/20">
+            <Link to="/auth" className="btn-primary text-base px-8 py-3.5 rounded-xl shadow-xl shadow-indigo-500/20">
               Get Started
             </Link>
             <a
@@ -212,7 +212,7 @@ export default function Landing() {
                 <li className="flex items-center gap-2"><Check className="h-4 w-4 text-indigo-400" /> Resume Analyzer (1 upload)</li>
               </ul>
             </div>
-            <Link to="/dashboard" className="btn-secondary text-center justify-center mt-8 text-xs font-semibold">
+            <Link to="/auth" className="btn-secondary text-center justify-center mt-8 text-xs font-semibold">
               Get Started Free
             </Link>
           </div>
@@ -236,7 +236,7 @@ export default function Landing() {
                 <li className="flex items-center gap-2"><Check className="h-4 w-4 text-indigo-400" /> AI Coach chat support</li>
               </ul>
             </div>
-            <Link to="/dashboard" className="btn-primary text-center justify-center mt-8 text-xs font-semibold">
+            <Link to="/auth" className="btn-primary text-center justify-center mt-8 text-xs font-semibold">
               Upgrade to Pro
             </Link>
           </div>

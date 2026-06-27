@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { useTheme } from '../../context/ThemeContext';
 import { useApp } from '../../context/AppContext';
 import {
@@ -15,20 +16,27 @@ import {
   Zap,
   Mic,
   Briefcase,
-  FileText
+  FileText,
+  LogOut,
+  User as UserIcon,
+  Settings
 } from 'lucide-react';
 
 export default function Topbar({ onMenuClick }) {
   const { theme, toggleTheme } = useTheme();
+  const navigate = useNavigate();
   const {
     user,
     notifications,
     unreadCount,
     markAllNotificationsAsRead,
+    markNotificationAsRead,
     setIsCommandPaletteOpen,
+    logout
   } = useApp();
   
   const [showNotifications, setShowNotifications] = useState(false);
+  const [showProfileMenu, setShowProfileMenu] = useState(false);
 
   const getNotifIcon = (type) => {
     switch (type) {
@@ -38,6 +46,26 @@ export default function Topbar({ onMenuClick }) {
       case 'achievement': return <Award className="h-4 w-4 text-emerald-400" />;
       default: return <Zap className="h-4 w-4 text-purple-400" />;
     }
+  };
+
+  const handleNotificationClick = (n) => {
+    markNotificationAsRead(n.id);
+    setShowNotifications(false);
+    if (n.type === 'match' || n.text.toLowerCase().includes('job')) {
+      navigate('/jobs');
+    } else if (n.type === 'insight' || n.type === 'tip') {
+      navigate('/resume');
+    } else if (n.type === 'reminder') {
+      navigate('/interview');
+    } else if (n.type === 'achievement') {
+      navigate('/tracker');
+    }
+  };
+
+  const handleLogoutClick = () => {
+    logout();
+    setShowProfileMenu(false);
+    navigate('/');
   };
 
   return (
@@ -90,7 +118,7 @@ export default function Topbar({ onMenuClick }) {
         <div className="relative">
           <button
             onClick={() => setShowNotifications(!showNotifications)}
-            className="flex h-10 w-10 items-center justify-center rounded-xl border border-subtle text-secondary hover:bg-card-hover hover:text-primary transition-all"
+            className="flex h-10 w-10 items-center justify-center rounded-xl border border-subtle text-secondary hover:bg-card-hover hover:text-primary transition-all relative"
           >
             <Bell className="h-5 w-5 text-primary" />
             {unreadCount > 0 && (
@@ -125,7 +153,8 @@ export default function Topbar({ onMenuClick }) {
                     notifications.map((n) => (
                       <div
                         key={n.id}
-                        className={`flex gap-3 p-2 rounded-xl transition-colors hover:bg-card-hover ${
+                        onClick={() => handleNotificationClick(n)}
+                        className={`flex gap-3 p-2 rounded-xl transition-colors hover:bg-card-hover cursor-pointer ${
                           !n.read ? 'bg-indigo-500/5' : ''
                         }`}
                       >
@@ -150,15 +179,49 @@ export default function Topbar({ onMenuClick }) {
           )}
         </div>
 
-        {/* User Profile Summary */}
-        <div className="flex items-center gap-3">
-          <div className="hidden sm:block text-right">
-            <p className="text-sm font-semibold text-primary">{user.name}</p>
-            <p className="text-xs text-muted">{user.title}</p>
-          </div>
-          <div className="h-10 w-10 rounded-xl bg-gradient-to-tr from-indigo-500 to-purple-600 flex items-center justify-center font-bold text-white text-sm shadow-md">
-            {user.name.split(' ').map(n => n[0]).join('')}
-          </div>
+        {/* User Profile Summary with Dropdown */}
+        <div className="relative">
+          <button
+            onClick={() => setShowProfileMenu(!showProfileMenu)}
+            className="flex items-center gap-3 hover:bg-card-hover p-1 rounded-xl transition-all text-left"
+          >
+            <div className="hidden sm:block text-right">
+              <p className="text-sm font-semibold text-primary">{user.name}</p>
+              <p className="text-xs text-muted">{user.title}</p>
+            </div>
+            <div className="h-10 w-10 rounded-xl bg-gradient-to-tr from-indigo-500 to-purple-600 flex items-center justify-center font-bold text-white text-sm shadow-md">
+              {user.name.split(' ').map(n => n[0]).join('')}
+            </div>
+          </button>
+
+          {showProfileMenu && (
+            <>
+              <div
+                className="fixed inset-0 z-10"
+                onClick={() => setShowProfileMenu(false)}
+              ></div>
+              <div className="absolute right-0 mt-2 z-20 w-52 rounded-2xl border border-subtle bg-card p-2.5 shadow-2xl">
+                <div className="px-3 py-2 border-b border-subtle mb-1.5">
+                  <p className="text-xs font-bold text-primary">{user.name}</p>
+                  <p className="text-[10px] text-muted truncate">{user.title}</p>
+                </div>
+                <button
+                  onClick={() => { navigate('/settings'); setShowProfileMenu(false); }}
+                  className="flex w-full items-center gap-2 px-3 py-2 rounded-xl text-xs text-secondary hover:bg-card-hover hover:text-primary transition-all text-left"
+                >
+                  <UserIcon className="h-4 w-4" />
+                  <span>Profile Settings</span>
+                </button>
+                <button
+                  onClick={handleLogoutClick}
+                  className="flex w-full items-center gap-2 px-3 py-2 rounded-xl text-xs text-rose-400 hover:bg-rose-500/10 transition-all text-left font-semibold"
+                >
+                  <LogOut className="h-4 w-4 text-rose-500" />
+                  <span>Log Out</span>
+                </button>
+              </div>
+            </>
+          )}
         </div>
       </div>
     </header>

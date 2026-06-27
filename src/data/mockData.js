@@ -234,6 +234,41 @@ export const internships = [
     match: 85, domain: 'Open Source', remote: true, paid: true, location: 'Remote',
     logo: 'O', logoColor: '#EA4335', tags: ['JavaScript', 'Python'],
   },
+  {
+    id: 7, company: 'OpenAI', role: 'AI Research Intern', stipend: '$6K/month', duration: '6 months',
+    match: 91, domain: 'AI_ML', remote: true, paid: true, location: 'Remote',
+    logo: 'O', logoColor: '#000000', tags: ['PyTorch', 'Transformers', 'Python'],
+  },
+  {
+    id: 8, company: 'Meta', role: 'ML Engineering Intern', stipend: '₹2.5L/month', duration: '3 months',
+    match: 86, domain: 'AI_ML', remote: false, paid: true, location: 'Bangalore',
+    logo: 'M', logoColor: '#1877F2', tags: ['Python', 'PyTorch', 'C++'],
+  },
+  {
+    id: 9, company: 'Uber', role: 'Data Analyst Intern', stipend: '₹1.2L/month', duration: '6 months',
+    match: 84, domain: 'Data_Science', remote: false, paid: true, location: 'Hyderabad',
+    logo: 'U', logoColor: '#000000', tags: ['SQL', 'Python', 'Tableau'],
+  },
+  {
+    id: 10, company: 'Stripe', role: 'Product Management Intern', stipend: '$7K/month', duration: '3 months',
+    match: 80, domain: 'Product_Management', remote: true, paid: true, location: 'Remote',
+    logo: 'S', logoColor: '#635BFF', tags: ['Product Strategy', 'SQL', 'Analytics'],
+  },
+  {
+    id: 11, company: 'CrowdStrike', role: 'Cybersecurity Intern', stipend: '₹1L/month', duration: '6 months',
+    match: 83, domain: 'Cybersecurity', remote: false, paid: true, location: 'Pune',
+    logo: 'C', logoColor: '#CC0000', tags: ['Network Security', 'Linux', 'Python'],
+  },
+  {
+    id: 12, company: 'Figma', role: 'Product Design Intern', stipend: '$5.5K/month', duration: '3 months',
+    match: 87, domain: 'UI_UX', remote: true, paid: true, location: 'Remote',
+    logo: 'F', logoColor: '#F24E1E', tags: ['Figma', 'UI Design', 'Prototyping'],
+  },
+  {
+    id: 13, company: 'Airbnb', role: 'Growth Marketing Intern', stipend: '$4.5K/month', duration: '3 months',
+    match: 82, domain: 'Marketing', remote: true, paid: true, location: 'Remote',
+    logo: 'A', logoColor: '#FF5A5F', tags: ['SEO', 'Google Analytics', 'SQL'],
+  },
 ];
 
 export const projects = {

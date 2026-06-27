@@ -56,6 +56,12 @@ export default function InternshipExplorer() {
             <option value="Cloud">Cloud Infrastructure</option>
             <option value="Fintech">FinTech & Payments</option>
             <option value="Productivity">Productivity Tech</option>
+            <option value="AI_ML">Artificial Intelligence & ML</option>
+            <option value="Data_Science">Data Science & Analytics</option>
+            <option value="Product_Management">Product Management</option>
+            <option value="Cybersecurity">Cybersecurity</option>
+            <option value="UI_UX">Product Design (UI/UX)</option>
+            <option value="Marketing">Marketing & Growth</option>
           </select>
         </div>
 

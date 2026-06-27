@@ -39,7 +39,11 @@ export default function SalaryPredictor() {
     setTimeout(() => {
       // Find role index based on selection
       const idx = salaryData.roles.indexOf(experience) !== -1 ? salaryData.roles.indexOf(experience) : 2;
-      const baseSalary = salaryData.bangalore[idx];
+      
+      // Select base list from location parameter
+      const locKey = location.toLowerCase();
+      const baseList = salaryData[locKey] || salaryData.bangalore;
+      const baseSalary = baseList[idx];
 
       // Tweak salary based on inputs
       let modifier = 0;

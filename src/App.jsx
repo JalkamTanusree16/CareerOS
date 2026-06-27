@@ -1,13 +1,15 @@
 import React from 'react';
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { ThemeProvider } from './context/ThemeContext';
-import { AppProvider } from './context/AppContext';
+import { AppProvider, useApp } from './context/AppContext';
 
 // Layout & Overlays
 import Layout from './components/layout/Layout';
 
 // Pages
 import Landing from './pages/Landing';
+import Auth from './pages/Auth';
+import ResumePreview from './pages/ResumePreview';
 import Dashboard from './pages/Dashboard';
 import CareerPrediction from './pages/CareerPrediction';
 import JobMatching from './pages/JobMatching';
@@ -22,6 +24,11 @@ import InternshipExplorer from './pages/InternshipExplorer';
 import CareerProgressTracker from './pages/CareerProgressTracker';
 import ProfileSettings from './pages/ProfileSettings';
 
+const ProtectedRoute = ({ children }) => {
+  const { isAuthenticated } = useApp();
+  return isAuthenticated ? children : <Navigate to="/auth" replace />;
+};
+
 export default function App() {
   return (
     <ThemeProvider>
@@ -31,8 +38,15 @@ export default function App() {
             {/* Landing page */}
             <Route path="/" element={<Landing />} />
 
+            {/* Login / Register page */}
+            <Route path="/auth" element={<Auth />} />
+
+            {/* Shared Resume Page (Public) */}
+            <Route path="/resume/share/:username" element={<ResumePreview />} />
+            <Route path="/resume/share" element={<ResumePreview />} />
+
             {/* App console with Sidebar layout */}
-            <Route path="/" element={<Layout />}>
+            <Route path="/" element={<ProtectedRoute><Layout /></ProtectedRoute>}>
               <Route path="dashboard" element={<Dashboard />} />
               <Route path="prediction" element={<CareerPrediction />} />
               <Route path="jobs" element={<JobMatching />} />
