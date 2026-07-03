@@ -1,5 +1,6 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
+import { useQuery } from '@tanstack/react-query';
 import {
   Send,
   Sparkles,
@@ -13,7 +14,7 @@ import {
   Mic
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
-import { chatSuggestedPrompts } from '../data/mockData';
+import { coachAPI } from '../services/api';
 
 export default function AICareerCoach() {
   const { addActivity } = useApp();
@@ -26,6 +27,12 @@ export default function AICareerCoach() {
   const [input, setInput] = useState('');
   const [typing, setTyping] = useState(false);
   const messagesEndRef = useRef(null);
+
+  const { data: chatSuggestedPrompts = [] } = useQuery({
+    queryKey: ['coachPrompts'],
+    queryFn: () => coachAPI.getPrompts().then(r => r.data),
+    staleTime: 1000 * 60 * 60, // long cache since prompts don't change often
+  });
 
   const scrollToBottom = () => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });

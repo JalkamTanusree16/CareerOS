@@ -1,11 +1,11 @@
 import React, { useState } from 'react';
 import { motion } from 'framer-motion';
+import { useQuery, useMutation } from '@tanstack/react-query';
 import {
   ResponsiveContainer,
   RadarChart,
   PolarGrid,
   PolarAngleAxis,
-  PolarRadiusAxis,
   Radar,
   Treemap,
   Tooltip as RechartsTooltip
@@ -25,19 +25,7 @@ import {
   BarChart3
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
-import { skillRadarData } from '../data/mockData';
-
-// Skill Heatmap data represent global market stats
-const heatmapData = [
-  { name: 'React', size: 420, salary: '₹18 LPA', volume: '12,400 postings' },
-  { name: 'Node.js', size: 310, salary: '₹15 LPA', volume: '8,200 postings' },
-  { name: 'TypeScript', size: 290, salary: '₹17 LPA', volume: '9,100 postings' },
-  { name: 'Python (ML)', size: 270, salary: '₹20 LPA', volume: '7,400 postings' },
-  { name: 'System Design', size: 240, salary: '₹24 LPA', volume: '5,100 postings' },
-  { name: 'AWS Cloud', size: 210, salary: '₹19 LPA', volume: '4,800 postings' },
-  { name: 'Go Lang', size: 160, salary: '₹22 LPA', volume: '3,200 postings' },
-  { name: 'Kubernetes', size: 130, salary: '₹23 LPA', volume: '2,500 postings' },
-];
+import { skillsAPI } from '../services/api';
 
 export default function SkillGapAnalysis() {
   const { addActivity } = useApp();
@@ -48,39 +36,38 @@ export default function SkillGapAnalysis() {
   // Input states
   const [targetRole, setTargetRole] = useState('Senior Frontend Engineer');
   const [currentSkills, setCurrentSkills] = useState('React, JavaScript, TypeScript, Node.js');
-  const [loading, setLoading] = useState(false);
-  const [analyzed, setAnalyzed] = useState(false);
 
   const [radarData, setRadarData] = useState([]);
   const [priorityMatrix, setPriorityMatrix] = useState(null);
+  const [analyzed, setAnalyzed] = useState(false);
+
+  // Heatmap global data
+  const { data: heatmapData = [], isLoading: loadingHeatmap } = useQuery({
+    queryKey: ['skillsHeatmap'],
+    queryFn: () => skillsAPI.getHeatmap().then(r => r.data),
+    staleTime: 1000 * 60 * 5,
+    enabled: activeTab === 'heatmap',
+  });
+
+  const analyzeMutation = useMutation({
+    mutationFn: (payload) => skillsAPI.getGap(payload).then(r => r.data),
+    onSuccess: (data) => {
+      setRadarData(data.radarData);
+      setPriorityMatrix(data.priorityMatrix);
+      setAnalyzed(true);
+      addActivity('Analyzed Skill Gaps', `Target: ${targetRole}`, 'zap');
+    }
+  });
 
   const handleAnalyze = (e) => {
     e.preventDefault();
-    setLoading(true);
-    setAnalyzed(false);
-
-    setTimeout(() => {
-      setRadarData(skillRadarData);
-      setPriorityMatrix({
-        high: [
-          { skill: 'System Design', gap: '30%', course: 'Grokking System Design Patterns' },
-          { skill: 'DSA', gap: '25%', course: 'LeetCode Blind 75 Prep Course' }
-        ],
-        medium: [
-          { skill: 'DevOps & CI/CD', gap: '25%', course: 'Docker & Kubernetes Fundamentals' },
-          { skill: 'Node.js Backend', gap: '10%', course: 'Advanced Node.js & Microservices' }
-        ],
-        low: [
-          { skill: 'JavaScript ES6+', gap: '5%', course: 'Deep Dive JS Masterclass' },
-          { skill: 'React Framework', gap: '5%', course: 'React Docs & Clean Coding Patterns' }
-        ]
-      });
-
-      addActivity('Analyzed Skill Gaps', `Target: ${targetRole}`, 'zap');
-      setLoading(false);
-      setAnalyzed(true);
-    }, 1000);
+    analyzeMutation.mutate({
+      role: targetRole,
+      current_skills: currentSkills
+    });
   };
+
+  const loading = analyzeMutation.isPending;
 
   // Custom Treemap Content block styler
   const CustomTreemapContent = (props) => {
@@ -159,9 +146,7 @@ export default function SkillGapAnalysis() {
         </div>
       </div>
 
-      {/* ----------------------------------------------------
-          TAB 1: RADAR COMPARE & MATRICES
-          ---------------------------------------------------- */}
+      {/* RADAR COMPARE */}
       {activeTab === 'radar' && (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
           {/* Inputs sidebar */}
@@ -241,7 +226,7 @@ export default function SkillGapAnalysis() {
               </div>
             )}
 
-            {analyzed && priorityMatrix && (
+            {!loading && analyzed && priorityMatrix && (
               <motion.div
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
@@ -252,7 +237,7 @@ export default function SkillGapAnalysis() {
                   <div>
                     <h3 className="font-extrabold text-base text-primary">Radar Analysis</h3>
                     <p className="text-xs text-secondary mt-1 leading-relaxed">
-                      The radar diagram shows current vs target levels. Your major development goals are centered in <span className="font-semibold text-indigo-400">System Design</span> and <span className="font-semibold text-indigo-400">DSA</span>.
+                      The radar diagram shows current vs target levels. Your major development goals are highlighted based on target role fit.
                     </p>
                     <div className="flex flex-col gap-1.5 mt-4 text-[11px] text-secondary">
                       <div className="flex items-center gap-2">
@@ -282,56 +267,62 @@ export default function SkillGapAnalysis() {
                   <h4 className="font-bold text-sm text-primary">Priority Roadmap Matrix</h4>
 
                   <div className="space-y-4">
-                    <div>
-                      <span className="badge badge-rose text-[9px] mb-2 font-bold uppercase tracking-wider">High Priority Gaps</span>
-                      <div className="flex flex-col gap-2">
-                        {priorityMatrix.high.map((h, i) => (
-                          <div key={i} className="flex flex-col sm:flex-row justify-between sm:items-center gap-2 p-3 rounded-xl bg-secondary/50 border border-subtle text-xs">
-                            <div>
-                              <span className="font-bold text-primary">{h.skill}</span>
-                              <span className="text-[10px] text-muted block mt-0.5">Recommended: {h.course}</span>
+                    {priorityMatrix.high.length > 0 && (
+                      <div>
+                        <span className="badge badge-rose text-[9px] mb-2 font-bold uppercase tracking-wider">High Priority Gaps</span>
+                        <div className="flex flex-col gap-2">
+                          {priorityMatrix.high.map((h, i) => (
+                            <div key={i} className="flex flex-col sm:flex-row justify-between sm:items-center gap-2 p-3 rounded-xl bg-secondary/50 border border-subtle text-xs">
+                              <div>
+                                <span className="font-bold text-primary">{h.skill}</span>
+                                <span className="text-[10px] text-muted block mt-0.5">Recommended: {h.course}</span>
+                              </div>
+                              <span className="text-rose-400 font-bold bg-rose-500/10 px-2 py-0.5 rounded text-[10px] border border-rose-500/20 shrink-0 w-fit">
+                                Gap: {h.gap}
+                              </span>
                             </div>
-                            <span className="text-rose-400 font-bold bg-rose-500/10 px-2 py-0.5 rounded text-[10px] border border-rose-500/20 shrink-0 w-fit">
-                              Gap: {h.gap}
-                            </span>
-                          </div>
-                        ))}
+                          ))}
+                        </div>
                       </div>
-                    </div>
+                    )}
 
-                    <div>
-                      <span className="badge badge-amber text-[9px] mb-2 font-bold uppercase tracking-wider">Medium Priority Gaps</span>
-                      <div className="flex flex-col gap-2">
-                        {priorityMatrix.medium.map((m, i) => (
-                          <div key={i} className="flex flex-col sm:flex-row justify-between sm:items-center gap-2 p-3 rounded-xl bg-secondary/50 border border-subtle text-xs">
-                            <div>
-                              <span className="font-bold text-primary">{m.skill}</span>
-                              <span className="text-[10px] text-muted block mt-0.5">Recommended: {m.course}</span>
+                    {priorityMatrix.medium.length > 0 && (
+                      <div>
+                        <span className="badge badge-amber text-[9px] mb-2 font-bold uppercase tracking-wider">Medium Priority Gaps</span>
+                        <div className="flex flex-col gap-2">
+                          {priorityMatrix.medium.map((m, i) => (
+                            <div key={i} className="flex flex-col sm:flex-row justify-between sm:items-center gap-2 p-3 rounded-xl bg-secondary/50 border border-subtle text-xs">
+                              <div>
+                                <span className="font-bold text-primary">{m.skill}</span>
+                                <span className="text-[10px] text-muted block mt-0.5">Recommended: {m.course}</span>
+                              </div>
+                              <span className="text-amber-400 font-bold bg-amber-500/10 px-2 py-0.5 rounded text-[10px] border border-amber-500/20 shrink-0 w-fit">
+                                Gap: {m.gap}
+                              </span>
                             </div>
-                            <span className="text-amber-400 font-bold bg-amber-500/10 px-2 py-0.5 rounded text-[10px] border border-amber-500/20 shrink-0 w-fit">
-                              Gap: {m.gap}
-                            </span>
-                          </div>
-                        ))}
+                          ))}
+                        </div>
                       </div>
-                    </div>
+                    )}
 
-                    <div>
-                      <span className="badge badge-indigo text-[9px] mb-2 font-bold uppercase tracking-wider">Low Priority Gaps</span>
-                      <div className="flex flex-col gap-2">
-                        {priorityMatrix.low.map((l, i) => (
-                          <div key={i} className="flex flex-col sm:flex-row justify-between sm:items-center gap-2 p-3 rounded-xl bg-secondary/50 border border-subtle text-xs">
-                            <div>
-                              <span className="font-bold text-primary">{l.skill}</span>
-                              <span className="text-[10px] text-muted block mt-0.5">Recommended: {l.course}</span>
+                    {priorityMatrix.low.length > 0 && (
+                      <div>
+                        <span className="badge badge-indigo text-[9px] mb-2 font-bold uppercase tracking-wider">Low Priority Gaps</span>
+                        <div className="flex flex-col gap-2">
+                          {priorityMatrix.low.map((l, i) => (
+                            <div key={i} className="flex flex-col sm:flex-row justify-between sm:items-center gap-2 p-3 rounded-xl bg-secondary/50 border border-subtle text-xs">
+                              <div>
+                                <span className="font-bold text-primary">{l.skill}</span>
+                                <span className="text-[10px] text-muted block mt-0.5">Recommended: {l.course}</span>
+                              </div>
+                              <span className="font-bold text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded text-[10px] border border-emerald-500/20 shrink-0 w-fit">
+                                Gap: {l.gap}
+                              </span>
                             </div>
-                            <span className="text-indigo-400 font-bold bg-indigo-500/10 px-2 py-0.5 rounded text-[10px] border border-indigo-500/20 shrink-0 w-fit">
-                              Gap: {l.gap}
-                            </span>
-                          </div>
-                        ))}
+                          ))}
+                        </div>
                       </div>
-                    </div>
+                    )}
                   </div>
                 </div>
               </motion.div>
@@ -340,9 +331,7 @@ export default function SkillGapAnalysis() {
         </div>
       )}
 
-      {/* ----------------------------------------------------
-          TAB 2: GLOBAL SKILL DEMAND HEATMAP
-          ---------------------------------------------------- */}
+      {/* HEATMAP */}
       {activeTab === 'heatmap' && (
         <div className="card p-6 space-y-6">
           <div className="flex items-center justify-between">
@@ -360,34 +349,37 @@ export default function SkillGapAnalysis() {
             </div>
           </div>
 
-          {/* Recharts Treemap component */}
-          <div className="h-80 w-full rounded-2xl overflow-hidden border border-subtle relative bg-secondary/25 p-2">
-            <ResponsiveContainer width="100%" height="100%">
-              <Treemap
-                data={heatmapData}
-                dataKey="size"
-                aspectRatio={4 / 3}
-                stroke="var(--border)"
-                content={<CustomTreemapContent />}
-              >
-                <RechartsTooltip
-                  content={({ active, payload }) => {
-                    if (active && payload && payload.length) {
-                      const data = payload[0].payload;
-                      return (
-                        <div className="card p-3 font-sans text-xs text-secondary bg-card border border-subtle shadow-xl space-y-1">
-                          <span className="font-bold text-primary text-sm block">{data.name}</span>
-                          <p>Median Salary: <span className="font-bold text-cyan-400">{data.salary}</span></p>
-                          <p>Job Volume: <span className="font-bold text-indigo-400">{data.volume}</span></p>
-                        </div>
-                      );
-                    }
-                    return null;
-                  }}
-                />
-              </Treemap>
-            </ResponsiveContainer>
-          </div>
+          {loadingHeatmap ? (
+            <div className="h-80 w-full rounded-2xl animate-pulse bg-secondary/40 border border-subtle" />
+          ) : (
+            <div className="h-80 w-full rounded-2xl overflow-hidden border border-subtle relative bg-secondary/25 p-2">
+              <ResponsiveContainer width="100%" height="100%">
+                <Treemap
+                  data={heatmapData}
+                  dataKey="size"
+                  aspectRatio={4 / 3}
+                  stroke="var(--border)"
+                  content={<CustomTreemapContent />}
+                >
+                  <RechartsTooltip
+                    content={({ active, payload }) => {
+                      if (active && payload && payload.length) {
+                        const data = payload[0].payload;
+                        return (
+                          <div className="card p-3 font-sans text-xs text-secondary bg-card border border-subtle shadow-xl space-y-1">
+                            <span className="font-bold text-primary text-sm block">{data.name}</span>
+                            <p>Median Salary: <span className="font-bold text-cyan-400">{data.salary}</span></p>
+                            <p>Job Volume: <span className="font-bold text-indigo-400">{data.volume}</span></p>
+                          </div>
+                        );
+                      }
+                      return null;
+                    }}
+                  />
+                </Treemap>
+              </ResponsiveContainer>
+            </div>
+          )}
 
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 text-xs">
             <div className="p-3 rounded-xl bg-secondary/50 border border-subtle">

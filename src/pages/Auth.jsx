@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Mail, Lock, User as UserIcon, Sparkles, ArrowRight } from 'lucide-react';
+import { Mail, Lock, User as UserIcon, Sparkles, ArrowRight, AlertCircle } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 
 export default function Auth() {
@@ -14,8 +14,9 @@ export default function Auth() {
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [error, setError] = useState('');
+  const [loading, setLoading] = useState(false);
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
     setError('');
 
@@ -23,37 +24,46 @@ export default function Auth() {
       setError('Please fill in all fields.');
       return;
     }
-
     if (!isLogin) {
-      if (!name.trim()) {
-        setError('Please enter your name.');
-        return;
-      }
-      if (password !== confirmPassword) {
-        setError('Passwords do not match.');
-        return;
-      }
-      register(name, email, password);
-    } else {
-      login(email, password);
+      if (!name.trim()) { setError('Please enter your name.'); return; }
+      if (password !== confirmPassword) { setError('Passwords do not match.'); return; }
     }
-    
-    navigate('/dashboard');
+
+    setLoading(true);
+    try {
+      if (isLogin) {
+        await login(email, password);
+      } else {
+        await register(name, email, password);
+      }
+      navigate('/dashboard');
+    } catch (err) {
+      const msg = err?.response?.data?.detail || 'Authentication failed. Please try again.';
+      setError(msg);
+    } finally {
+      setLoading(false);
+    }
   };
 
-  const handleDemoLogin = () => {
-    login('demo@career-os.ai', 'password123');
-    navigate('/dashboard');
+  const handleDemoLogin = async () => {
+    setLoading(true);
+    setError('');
+    try {
+      await login('alex@careeros.ai', 'password123');
+      navigate('/dashboard');
+    } catch (err) {
+      setError('Demo login failed. Please ensure the backend is running.');
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
     <div className="min-h-screen bg-primary flex flex-col justify-center items-center px-6 py-12 relative noise overflow-hidden">
-      {/* Background Gradients */}
       <div className="absolute top-[-100px] left-1/4 h-[400px] w-[400px] rounded-full bg-indigo-500/10 blur-[100px] pointer-events-none"></div>
       <div className="absolute bottom-[-100px] right-1/4 h-[400px] w-[400px] rounded-full bg-purple-500/10 blur-[100px] pointer-events-none"></div>
 
       <div className="relative z-10 w-full max-w-md">
-        {/* Brand Header */}
         <div className="flex flex-col items-center mb-8">
           <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-tr from-indigo-500 to-purple-600 text-white font-bold text-2xl shadow-lg shadow-indigo-500/30">
             C
@@ -66,25 +76,12 @@ export default function Auth() {
           </p>
         </div>
 
-        {/* Card Wrapper */}
         <div className="card p-8 bg-secondary/40 border-subtle backdrop-blur-md shadow-2xl relative">
-          
-          {/* Tab buttons */}
           <div className="flex p-1 rounded-xl bg-primary/60 border border-subtle mb-6 h-10 items-center">
-            <button
-              onClick={() => { setIsLogin(true); setError(''); }}
-              className={`flex-1 rounded-lg py-1 text-xs font-bold transition-all ${
-                isLogin ? 'bg-indigo-600 text-white shadow' : 'text-secondary hover:text-primary'
-              }`}
-            >
+            <button onClick={() => { setIsLogin(true); setError(''); }} className={`flex-1 rounded-lg py-1 text-xs font-bold transition-all ${isLogin ? 'bg-indigo-600 text-white shadow' : 'text-secondary hover:text-primary'}`}>
               Sign In
             </button>
-            <button
-              onClick={() => { setIsLogin(false); setError(''); }}
-              className={`flex-1 rounded-lg py-1 text-xs font-bold transition-all ${
-                !isLogin ? 'bg-indigo-600 text-white shadow' : 'text-secondary hover:text-primary'
-              }`}
-            >
+            <button onClick={() => { setIsLogin(false); setError(''); }} className={`flex-1 rounded-lg py-1 text-xs font-bold transition-all ${!isLogin ? 'bg-indigo-600 text-white shadow' : 'text-secondary hover:text-primary'}`}>
               Register
             </button>
           </div>
@@ -100,7 +97,8 @@ export default function Auth() {
               className="space-y-4"
             >
               {error && (
-                <div className="p-3 rounded-lg bg-rose-500/10 border border-rose-500/20 text-rose-400 text-xs font-medium text-center">
+                <div className="p-3 rounded-lg bg-rose-500/10 border border-rose-500/20 text-rose-400 text-xs font-medium flex items-center gap-2">
+                  <AlertCircle className="h-4 w-4 shrink-0" />
                   {error}
                 </div>
               )}
@@ -110,14 +108,7 @@ export default function Auth() {
                   <label className="text-xs font-semibold text-secondary flex items-center gap-1.5">
                     <UserIcon className="h-3.5 w-3.5 text-muted" /> Name
                   </label>
-                  <input
-                    type="text"
-                    value={name}
-                    onChange={(e) => setName(e.target.value)}
-                    placeholder="Alex Johnson"
-                    className="input-field text-xs"
-                    required
-                  />
+                  <input type="text" value={name} onChange={(e) => setName(e.target.value)} placeholder="Alex Johnson" className="input-field text-xs" required />
                 </div>
               )}
 
@@ -125,28 +116,14 @@ export default function Auth() {
                 <label className="text-xs font-semibold text-secondary flex items-center gap-1.5">
                   <Mail className="h-3.5 w-3.5 text-muted" /> Email Address
                 </label>
-                <input
-                  type="email"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  placeholder="alex.johnson@email.com"
-                  className="input-field text-xs"
-                  required
-                />
+                <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="alex.johnson@email.com" className="input-field text-xs" required />
               </div>
 
               <div className="space-y-1">
                 <label className="text-xs font-semibold text-secondary flex items-center gap-1.5">
                   <Lock className="h-3.5 w-3.5 text-muted" /> Password
                 </label>
-                <input
-                  type="password"
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  placeholder="••••••••"
-                  className="input-field text-xs"
-                  required
-                />
+                <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder="••••••••" className="input-field text-xs" required />
               </div>
 
               {!isLogin && (
@@ -154,23 +131,14 @@ export default function Auth() {
                   <label className="text-xs font-semibold text-secondary flex items-center gap-1.5">
                     <Lock className="h-3.5 w-3.5 text-muted" /> Confirm Password
                   </label>
-                  <input
-                    type="password"
-                    value={confirmPassword}
-                    onChange={(e) => setConfirmPassword(e.target.value)}
-                    placeholder="••••••••"
-                    className="input-field text-xs"
-                    required
-                  />
+                  <input type="password" value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)} placeholder="••••••••" className="input-field text-xs" required />
                 </div>
               )}
 
-              <button
-                type="submit"
-                className="btn-primary w-full justify-center py-2.5 mt-2 font-bold text-xs"
-              >
-                <span>{isLogin ? 'Sign In' : 'Create Account'}</span>
-                <ArrowRight className="h-4 w-4" />
+              <button type="submit" disabled={loading} className="btn-primary w-full justify-center py-2.5 mt-2 font-bold text-xs disabled:opacity-60">
+                {loading ? <span className="animate-pulse">Processing...</span> : (
+                  <><span>{isLogin ? 'Sign In' : 'Create Account'}</span><ArrowRight className="h-4 w-4" /></>
+                )}
               </button>
             </motion.form>
           </AnimatePresence>
@@ -178,10 +146,7 @@ export default function Auth() {
           {isLogin && (
             <div className="mt-4 pt-4 border-t border-subtle flex flex-col items-center">
               <span className="text-[10px] text-muted font-bold uppercase tracking-wider mb-2">Or for testing</span>
-              <button
-                onClick={handleDemoLogin}
-                className="flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl bg-indigo-500/5 hover:bg-indigo-500/10 text-indigo-400 border border-indigo-500/10 transition-all text-xs font-bold w-full"
-              >
+              <button onClick={handleDemoLogin} disabled={loading} className="flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl bg-indigo-500/5 hover:bg-indigo-500/10 text-indigo-400 border border-indigo-500/10 transition-all text-xs font-bold w-full disabled:opacity-60">
                 <Sparkles className="h-4 w-4 animate-pulse" />
                 <span>One-Click Demo Login</span>
               </button>

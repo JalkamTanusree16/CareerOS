@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { motion } from 'framer-motion';
+import { useQuery } from '@tanstack/react-query';
 import {
   Trophy,
   Flame,
@@ -13,11 +14,30 @@ import {
   Sparkles
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
-import { achievements, leaderboard } from '../data/mockData';
+import { rankingsAPI } from '../services/api';
+
+const initialAchievements = [
+  { id: 1, title: 'First Step', description: 'Completed profile setup', icon: '🚀', earned: true },
+  { id: 2, title: 'Skill Master', description: 'Added 10+ skills', icon: '⚡', earned: true },
+  { id: 3, title: 'Resume Pro', description: 'Achieved 80+ ATS score', icon: '📄', earned: false },
+  { id: 4, title: 'Job Hunter', description: 'Applied to 10+ jobs', icon: '🎯', earned: true },
+  { id: 5, title: 'Learner', description: 'Completed first course', icon: '📚', earned: true },
+  { id: 6, title: 'Streak King', description: 'Maintained 30-day streak', icon: '🔥', earned: false },
+  { id: 7, title: 'Project Builder', description: 'Completed 5 projects', icon: '🏗️', earned: true },
+  { id: 8, title: 'Interview Ready', description: 'Scored 90+ in mock interview', icon: '🎙️', earned: false },
+];
 
 export default function CareerProgressTracker() {
   const { user, addActivity } = useApp();
-  const [items, setItems] = useState(achievements);
+  const [items, setItems] = useState(initialAchievements);
+
+  const { data: leaderboardData, isLoading } = useQuery({
+    queryKey: ['leaderboard'],
+    queryFn: () => rankingsAPI.getLeaderboard().then(r => r.data),
+    staleTime: 1000 * 60 * 2,
+  });
+
+  const leaderboardEntries = leaderboardData?.entries || [];
 
   const totalPoints = user.xp;
   const currentLevel = Math.floor(user.xp / 1000) + 1;
@@ -169,7 +189,9 @@ export default function CareerProgressTracker() {
               Developer Leaderboard
             </h4>
             <div className="flex flex-col gap-2.5 flex-1 overflow-y-auto scrollbar-thin">
-              {leaderboard.map((leader) => (
+              {isLoading ? (
+                <div className="py-8 text-center text-xs text-muted animate-pulse">Loading Leaderboard...</div>
+              ) : leaderboardEntries.map((leader) => (
                 <div
                   key={leader.rank}
                   className={`flex items-center gap-3 p-2.5 rounded-xl border text-xs ${

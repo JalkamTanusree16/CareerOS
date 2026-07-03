@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { motion } from 'framer-motion';
+import { useMutation } from '@tanstack/react-query';
 import {
   DollarSign,
   TrendingUp,
@@ -14,11 +15,12 @@ import {
   Bar,
   XAxis,
   YAxis,
-  Tooltip,
-  Legend
+  Tooltip
 } from 'recharts';
 import { useApp } from '../context/AppContext';
-import { salaryData } from '../data/mockData';
+import { predictionsAPI } from '../services/api';
+
+const roles = ['Junior Developer', 'Mid Developer', 'Senior Developer', 'Lead Engineer', 'Principal Engineer'];
 
 export default function SalaryPredictor() {
   const { addActivity } = useApp();
@@ -27,53 +29,29 @@ export default function SalaryPredictor() {
   const [certs, setCerts] = useState('AWS Developer');
   const [location, setLocation] = useState('Bangalore');
 
-  const [loading, setLoading] = useState(false);
   const [predictedSalary, setPredictedSalary] = useState(null);
   const [comparisonChartData, setComparisonChartData] = useState([]);
 
+  const predictMutation = useMutation({
+    mutationFn: (payload) => predictionsAPI.salary(payload).then(r => r.data),
+    onSuccess: (data) => {
+      setPredictedSalary(data.predicted);
+      setComparisonChartData(data.comparison);
+      addActivity('Predicted Salary Range', `${experience}: ₹${data.predicted.amount} LPA`, 'dollar-sign');
+    }
+  });
+
   const handlePredict = (e) => {
     e.preventDefault();
-    setLoading(true);
-    setPredictedSalary(null);
-
-    setTimeout(() => {
-      // Find role index based on selection
-      const idx = salaryData.roles.indexOf(experience) !== -1 ? salaryData.roles.indexOf(experience) : 2;
-      
-      // Select base list from location parameter
-      const locKey = location.toLowerCase();
-      const baseList = salaryData[locKey] || salaryData.bangalore;
-      const baseSalary = baseList[idx];
-
-      // Tweak salary based on inputs
-      let modifier = 0;
-      if (skills.toLowerCase().includes('react')) modifier += 1.5;
-      if (skills.toLowerCase().includes('python')) modifier += 2.0;
-      if (certs) modifier += 1.0;
-
-      const finalVal = baseSalary + modifier;
-      const minRange = Math.round(finalVal * 0.85);
-      const maxRange = Math.round(finalVal * 1.15);
-
-      setPredictedSalary({
-        amount: Math.round(finalVal),
-        min: minRange,
-        max: maxRange,
-        role: experience,
-      });
-
-      // Set comparison chart data
-      setComparisonChartData([
-        { name: 'Bangalore', Value: salaryData.bangalore[idx] },
-        { name: 'Hyderabad', Value: salaryData.hyderabad[idx] },
-        { name: 'Mumbai', Value: salaryData.mumbai[idx] },
-        { name: 'Remote', Value: salaryData.remote[idx] }
-      ]);
-
-      addActivity('Predicted Salary Range', `${experience}: ₹${Math.round(finalVal)} LPA`, 'dollar-sign');
-      setLoading(false);
-    }, 1000);
+    predictMutation.mutate({
+      skills,
+      experience,
+      location,
+      certs
+    });
   };
+
+  const loading = predictMutation.isPending;
 
   return (
     <div className="space-y-8">
@@ -114,7 +92,7 @@ export default function SalaryPredictor() {
                 onChange={e => setExperience(e.target.value)}
                 className="input-field"
               >
-                {salaryData.roles.map((role) => (
+                {roles.map((role) => (
                   <option key={role}>{role}</option>
                 ))}
               </select>
@@ -188,7 +166,7 @@ export default function SalaryPredictor() {
             </div>
           )}
 
-          {predictedSalary && (
+          {!loading && predictedSalary && (
             <motion.div
               initial={{ opacity: 0, scale: 0.98 }}
               animate={{ opacity: 1, scale: 1 }}
@@ -197,7 +175,7 @@ export default function SalaryPredictor() {
               {/* Predicted Salary box */}
               <div className="card p-6 border-indigo-500/30 bg-gradient-to-br from-bg-card to-indigo-500/5 flex flex-col sm:flex-row items-center justify-between gap-6 shadow-xl">
                 <div>
-                  <span className="text-[10px] text-muted font-bold block uppercase tracking-wider">Estimated Median salary</span>
+                  <span className="text-[10px] text-muted block font-semibold mb-0.5">Estimated Median salary</span>
                   <span className="text-4xl font-black text-indigo-400 tracking-tight">₹{predictedSalary.amount} LPA</span>
                   <span className="text-xs text-secondary block mt-1.5">For {predictedSalary.role}</span>
                 </div>

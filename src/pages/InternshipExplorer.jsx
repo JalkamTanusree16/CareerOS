@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { motion } from 'framer-motion';
+import { useQuery } from '@tanstack/react-query';
 import {
   GraduationCap,
   MapPin,
@@ -10,7 +11,7 @@ import {
   Check
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
-import { internships } from '../data/mockData';
+import { internshipsAPI } from '../services/api';
 
 export default function InternshipExplorer() {
   const { addActivity, addNotification } = useApp();
@@ -19,9 +20,16 @@ export default function InternshipExplorer() {
   const [remote, setRemote] = useState('');
   const [location, setLocation] = useState('');
 
+  const { data: internships = [], isLoading } = useQuery({
+    queryKey: ['internships', domain, remote],
+    queryFn: () => internshipsAPI.getAll({
+      domain: domain || undefined,
+      remote: remote === '' ? undefined : remote === 'true',
+    }).then(r => r.data),
+    staleTime: 1000 * 60 * 2,
+  });
+
   const filteredInternships = internships.filter((intern) => {
-    if (domain && intern.domain !== domain) return false;
-    if (remote !== '' && intern.remote !== (remote === 'true')) return false;
     if (location && !intern.location.toLowerCase().includes(location.toLowerCase())) return false;
     return true;
   });
@@ -94,77 +102,83 @@ export default function InternshipExplorer() {
       </div>
 
       {/* Internships grid */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-        {filteredInternships.length === 0 ? (
-          <div className="card p-12 text-center col-span-full border-dashed border-2 border-subtle">
-            <p className="text-secondary">No internships matching current filters found.</p>
-          </div>
-        ) : (
-          filteredInternships.map((intern) => (
-            <motion.div
-              layoutId={`intern-card-${intern.id}`}
-              key={intern.id}
-              className="card p-6 flex flex-col justify-between gap-5 relative hover:-translate-y-1 transition-all duration-300"
-            >
-              {/* Match Score Badge */}
-              <div className="absolute top-6 right-6">
-                <span className={`badge ${intern.match >= 85 ? 'badge-emerald' : 'badge-indigo'} text-xs font-bold px-2 py-1`}>
-                  {intern.match}% Match
-                </span>
-              </div>
-
-              {/* Company Header */}
-              <div className="flex gap-4">
-                <div
-                  className="h-12 w-12 rounded-xl flex items-center justify-center font-black text-white text-lg shadow-md shrink-0"
-                  style={{ backgroundColor: intern.logoColor }}
-                >
-                  {intern.logo}
-                </div>
-                <div className="min-w-0 pr-12">
-                  <h3 className="font-extrabold text-base text-primary truncate leading-tight">{intern.role}</h3>
-                  <span className="text-xs text-secondary mt-0.5 block">{intern.company}</span>
-                </div>
-              </div>
-
-              {/* Key details */}
-              <div className="flex flex-col gap-2 text-xs text-secondary border-t border-subtle pt-3">
-                <div className="flex items-center justify-between">
-                  <span className="text-muted">Stipend Details</span>
-                  <span className="font-bold text-emerald-400">{intern.stipend}</span>
-                </div>
-                <div className="flex items-center justify-between">
-                  <span className="text-muted">Duration Period</span>
-                  <span className="font-bold text-primary flex items-center gap-1">
-                    <Calendar className="h-3.5 w-3.5" /> {intern.duration}
-                  </span>
-                </div>
-                <div className="flex items-center justify-between">
-                  <span className="text-muted">Location / Style</span>
-                  <span className="font-bold text-secondary flex items-center gap-1">
-                    <MapPin className="h-3.5 w-3.5" /> {intern.location}
-                  </span>
-                </div>
-              </div>
-
-              {/* Tags */}
-              <div className="flex flex-wrap gap-1.5 pt-1">
-                {intern.tags.map((t, idx) => (
-                  <span key={idx} className="badge badge-indigo text-[9px]">{t}</span>
-                ))}
-              </div>
-
-              {/* Action Button */}
-              <button
-                onClick={() => handleApply(intern)}
-                className="btn-primary w-full justify-center py-2.5 text-xs shadow-md mt-2"
+      {isLoading ? (
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+          {[...Array(6)].map((_, i) => <div key={i} className="card p-6 h-56 animate-pulse bg-secondary/40" />)}
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+          {filteredInternships.length === 0 ? (
+            <div className="card p-12 text-center col-span-full border-dashed border-2 border-subtle">
+              <p className="text-secondary">No internships matching current filters found.</p>
+            </div>
+          ) : (
+            filteredInternships.map((intern) => (
+              <motion.div
+                layoutId={`intern-card-${intern.id}`}
+                key={intern.id}
+                className="card p-6 flex flex-col justify-between gap-5 relative hover:-translate-y-1 transition-all duration-300"
               >
-                Apply Internship
-              </button>
-            </motion.div>
-          ))
-        )}
-      </div>
+                {/* Match Score Badge */}
+                <div className="absolute top-6 right-6">
+                  <span className={`badge ${intern.match_score >= 85 ? 'badge-emerald' : 'badge-indigo'} text-xs font-bold px-2 py-1`}>
+                    {intern.match_score}% Match
+                  </span>
+                </div>
+
+                {/* Company Header */}
+                <div className="flex gap-4">
+                  <div
+                    className="h-12 w-12 rounded-xl flex items-center justify-center font-black text-white text-lg shadow-md shrink-0"
+                    style={{ backgroundColor: intern.logo_color || '#6366f1' }}
+                  >
+                    {intern.logo}
+                  </div>
+                  <div className="min-w-0 pr-12">
+                    <h3 className="font-extrabold text-base text-primary truncate leading-tight">{intern.role}</h3>
+                    <span className="text-xs text-secondary mt-0.5 block">{intern.company}</span>
+                  </div>
+                </div>
+
+                {/* Key details */}
+                <div className="flex flex-col gap-2 text-xs text-secondary border-t border-subtle pt-3">
+                  <div className="flex items-center justify-between">
+                    <span className="text-muted">Stipend Details</span>
+                    <span className="font-bold text-emerald-400">{intern.stipend}</span>
+                  </div>
+                  <div className="flex items-center justify-between">
+                    <span className="text-muted">Duration Period</span>
+                    <span className="font-bold text-primary flex items-center gap-1">
+                      <Calendar className="h-3.5 w-3.5" /> {intern.duration}
+                    </span>
+                  </div>
+                  <div className="flex items-center justify-between">
+                    <span className="text-muted">Location / Style</span>
+                    <span className="font-bold text-secondary flex items-center gap-1">
+                      <MapPin className="h-3.5 w-3.5" /> {intern.location}
+                    </span>
+                  </div>
+                </div>
+
+                {/* Tags */}
+                <div className="flex flex-wrap gap-1.5 pt-1">
+                  {(intern.tags || []).map((t, idx) => (
+                    <span key={idx} className="badge badge-indigo text-[9px]">{t}</span>
+                  ))}
+                </div>
+
+                {/* Action Button */}
+                <button
+                  onClick={() => handleApply(intern)}
+                  className="btn-primary w-full justify-center py-2.5 text-xs shadow-md mt-2"
+                >
+                  Apply Internship
+                </button>
+              </motion.div>
+            ))
+          )}
+        </div>
+      )}
     </div>
   );
 }

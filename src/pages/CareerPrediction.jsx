@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { motion } from 'framer-motion';
+import { useMutation } from '@tanstack/react-query';
 import {
   Brain,
   Sparkles,
@@ -14,11 +15,10 @@ import {
   RadarChart,
   PolarGrid,
   PolarAngleAxis,
-  PolarRadiusAxis,
   Radar
 } from 'recharts';
 import { useApp } from '../context/AppContext';
-import { careerPredictions } from '../data/mockData';
+import { predictionsAPI } from '../services/api';
 
 export default function CareerPrediction() {
   const { addActivity } = useApp();
@@ -29,45 +29,31 @@ export default function CareerPrediction() {
   const [interests, setInterests] = useState('Frontend UI, DevOps');
   const [domain, setDomain] = useState('Web Development');
 
-  const [loading, setLoading] = useState(false);
   const [result, setResult] = useState(null);
-
-  // Chart data matching prediction
   const [chartData, setChartData] = useState([]);
+
+  const predictMutation = useMutation({
+    mutationFn: (payload) => predictionsAPI.career(payload).then(r => r.data),
+    onSuccess: (data) => {
+      setResult(data.prediction);
+      setChartData(data.chartData);
+      addActivity('Ran Career Prediction', `Predicted Role: ${data.prediction.role}`, 'brain');
+    }
+  });
 
   const handlePredict = (e) => {
     e.preventDefault();
-    setLoading(true);
-    setResult(null);
-
-    // Dynamic mapping from inputs to custom result
-    setTimeout(() => {
-      let matchedKey = 'default';
-      const lowercaseSkills = skillsInput.toLowerCase();
-      if (lowercaseSkills.includes('react')) {
-        matchedKey = 'React';
-      } else if (lowercaseSkills.includes('python') || lowercaseSkills.includes('machine') || lowercaseSkills.includes('data')) {
-        matchedKey = 'Python';
-      } else if (lowercaseSkills.includes('java') || lowercaseSkills.includes('spring')) {
-        matchedKey = 'Java';
-      }
-
-      const prediction = careerPredictions[matchedKey];
-      setResult(prediction);
-
-      // Generate dynamic radar metrics based on prediction confidence
-      setChartData([
-        { subject: 'Skills Fit', A: prediction.confidence, B: 90, fullMark: 100 },
-        { subject: 'Project Relevance', A: cgpa > 8 ? 85 : 70, B: 80, fullMark: 100 },
-        { subject: 'Certs Alignment', A: certifications ? 90 : 50, B: 85, fullMark: 100 },
-        { subject: 'Academic Fit', A: parseFloat(cgpa) * 10 || 75, B: 80, fullMark: 100 },
-        { subject: 'Interest Match', A: 95, B: 85, fullMark: 100 },
-      ]);
-
-      addActivity('Ran Career Prediction', `Predicted Role: ${prediction.role}`, 'brain');
-      setLoading(false);
-    }, 1200);
+    predictMutation.mutate({
+      skills: skillsInput,
+      cgpa,
+      certifications,
+      projects,
+      interests,
+      domain
+    });
   };
+
+  const loading = predictMutation.isPending;
 
   return (
     <div className="space-y-8">
@@ -203,7 +189,7 @@ export default function CareerPrediction() {
             </div>
           )}
 
-          {result && (
+          {!loading && result && (
             <motion.div
               initial={{ opacity: 0, scale: 0.98 }}
               animate={{ opacity: 1, scale: 1 }}
@@ -245,7 +231,7 @@ export default function CareerPrediction() {
                 <div>
                   <h4 className="text-xs font-bold text-secondary mb-2.5 uppercase tracking-wider">Alternative Career Options</h4>
                   <div className="flex flex-col gap-2">
-                    {result.alt.map((altRole, i) => (
+                    {(result.alt || []).map((altRole, i) => (
                       <div key={i} className="flex items-center gap-2 text-xs text-primary p-2 rounded-lg bg-secondary/35 border border-subtle">
                         <ChevronRight className="h-3 w-3 text-indigo-400" />
                         <span className="font-medium">{altRole}</span>

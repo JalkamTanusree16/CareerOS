@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
+import { useMutation } from '@tanstack/react-query';
 import {
   FileText,
   UploadCloud,
@@ -16,6 +17,7 @@ import {
 } from 'lucide-react';
 import { ResponsiveContainer, RadialBarChart, RadialBar, Cell } from 'recharts';
 import { useApp } from '../context/AppContext';
+import { resumeAPI } from '../services/api';
 
 export default function ResumeAnalyzer() {
   const { user, addActivity, addNotification } = useApp();
@@ -27,8 +29,18 @@ export default function ResumeAnalyzer() {
   // MODE 1: SCANNING STATE
   // ----------------------------------------------------
   const [file, setFile] = useState(null);
-  const [analyzing, setAnalyzing] = useState(false);
   const [scanResult, setScanResult] = useState(null);
+
+  const analyzeMutation = useMutation({
+    mutationFn: (payload) => resumeAPI.analyze(payload).then(r => r.data),
+    onSuccess: (data) => {
+      setScanResult(data);
+      addNotification('insight', `Resume "${file?.name || 'Uploaded file'}" analyzed successfully! ATS score: ${data.score}/100`);
+      addActivity('Uploaded Resume', file?.name || 'Uploaded file', 'file');
+    }
+  });
+
+  const analyzing = analyzeMutation.isPending;
 
   const handleDragOver = (e) => e.preventDefault();
   const handleDrop = (e) => {
@@ -40,34 +52,14 @@ export default function ResumeAnalyzer() {
 
   const handleUpload = () => {
     if (!file) return;
-    setAnalyzing(true);
-    setScanResult(null);
-
-    setTimeout(() => {
-      setScanResult({
-        score: 84,
-        skills: ['React', 'Node.js', 'Python', 'AWS', 'TypeScript', 'Docker', 'GraphQL'],
-        projects: ['Real-time Collaborative Editor', 'Expense Tracker API'],
-        education: 'B.Tech in Computer Science (8.4 CGPA)',
-        certs: ['AWS Cloud Practitioner'],
-        gaps: [
-          { type: 'Missing Keywords', desc: 'Kubernetes, CI/CD pipelines, Terraform' },
-          { type: 'Weak Bullets', desc: 'Action verbs missing in "Expense Tracker" description' },
-          { type: 'Missing Metrics', desc: 'Add quantifiable results (e.g. Optimized speed by 25%)' },
-          { type: 'Missing Tech', desc: 'Include database query tools (e.g. Prisma or SQL)' }
-        ]
-      });
-      addNotification('insight', `Resume "${file.name}" analyzed successfully! ATS score: 84/100`);
-      addActivity('Uploaded Resume', file.name, 'file');
-      setAnalyzing(false);
-    }, 1500);
+    analyzeMutation.mutate({ filename: file.name });
   };
 
   // ----------------------------------------------------
   // MODE 2: INTERACTIVE BUILDER STATE
   // ----------------------------------------------------
-  const [builderName, setBuilderName] = useState(user.name);
-  const [builderRole, setBuilderRole] = useState(user.title);
+  const [builderName, setBuilderName] = useState(user?.name || '');
+  const [builderRole, setBuilderRole] = useState(user?.title || user?.headline || 'Developer');
   const [builderEmail, setBuilderEmail] = useState('alex.johnson@email.com');
   const [builderPhone, setBuilderPhone] = useState('+91 98765 43210');
   const [builderLocation, setBuilderLocation] = useState('Bangalore, India');
@@ -78,59 +70,51 @@ export default function ResumeAnalyzer() {
     'Integrated payments gateways and configured CI/CD deployment runs in 2 hours.'
   ]);
   const [builderCerts, setBuilderCerts] = useState('AWS Cloud Practitioner, Meta Frontend Dev');
-  const [builderCollege, setBuilderCollege] = useState(user.education.college);
-  const [builderDegree, setBuilderDegree] = useState(user.education.degree);
-  const [builderCgpa, setBuilderCgpa] = useState(user.education.cgpa);
+  const [builderCollege, setBuilderCollege] = useState(user?.education?.college || '');
+  const [builderDegree, setBuilderDegree] = useState(user?.education?.degree || '');
+  const [builderCgpa, setBuilderCgpa] = useState(user?.education?.cgpa || '');
 
   const [builderScore, setBuilderScore] = useState(95);
   const [showExportModal, setShowExportModal] = useState(false);
   const [copied, setCopied] = useState(false);
 
-  // Dynamic ATS scoring calculation based on inputs
+  // Update builder fields when user loads asynchronously
   useEffect(() => {
-    let score = 0;
+    if (user && user.id) {
+      if (builderName === 'Loading...' || !builderName) setBuilderName(user.name || '');
+      if (builderRole === 'Developer' || !builderRole) setBuilderRole(user.title || user.headline || '');
+      if (builderCollege === '' && user.education?.college) setBuilderCollege(user.education.college);
+      if (builderDegree === '' && user.education?.degree) setBuilderDegree(user.education.degree);
+      if (builderCgpa === '' && user.education?.cgpa) setBuilderCgpa(user.education.cgpa);
+    }
+  }, [user]);
 
-    // Contact info
-    if (builderName && builderRole && builderEmail && builderPhone && builderLocation) score += 15;
-    
-    // Skills volume
-    const skillList = builderSkills.split(',').map(s => s.trim()).filter(Boolean);
-    if (skillList.length >= 8) score += 15;
-    else if (skillList.length >= 4) score += 10;
+  const buildMutation = useMutation({
+    mutationFn: (payload) => resumeAPI.build(payload).then(r => r.data),
+    onSuccess: (data) => {
+      setBuilderScore(data.score);
+    }
+  });
 
-    // Certifications
-    if (builderCerts.trim().length > 5) score += 10;
+  // Dynamic ATS scoring calculation based on inputs via backend
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      buildMutation.mutate({
+        name: builderName,
+        role: builderRole,
+        email: builderEmail,
+        phone: builderPhone,
+        location: builderLocation,
+        skills: builderSkills,
+        bullets: builderBullets,
+        certs: builderCerts,
+        degree: builderDegree,
+        college: builderCollege,
+        cgpa: builderCgpa
+      });
+    }, 500);
 
-    // Education
-    if (builderDegree && builderCollege && builderCgpa) score += 10;
-
-    // Bullets volume
-    if (builderBullets.length >= 3) score += 15;
-    else if (builderBullets.length >= 1) score += 5;
-
-    // Bullets keywords and verbs checks
-    let actionVerbs = 0;
-    let metricsFound = 0;
-    const verbs = ['led', 'optimized', 'integrated', 'architected', 'managed', 'configured', 'designed', 'built', 'reduced', 'increased'];
-    const metrics = ['%', 'ms', 'lakh', 'crore', 'average', 'reduction', 'increase', 'seconds', 'hours', '0', '1', '2', '3', '4', '5', '6', '7', '8', '9'];
-
-    builderBullets.forEach((bullet) => {
-      const lower = bullet.toLowerCase();
-      if (verbs.some(w => lower.includes(w))) {
-        actionVerbs++;
-      }
-      if (metrics.some(w => lower.includes(w))) {
-        metricsFound++;
-      }
-    });
-
-    if (actionVerbs >= 3) score += 15;
-    else if (actionVerbs >= 1) score += 10;
-
-    if (metricsFound >= 2) score += 20;
-    else if (metricsFound >= 1) score += 10;
-
-    setBuilderScore(Math.min(100, score));
+    return () => clearTimeout(timer);
   }, [builderName, builderRole, builderEmail, builderPhone, builderLocation, builderSkills, builderBullets, builderCerts, builderDegree, builderCollege, builderCgpa]);
 
   const handleAddBullet = () => {

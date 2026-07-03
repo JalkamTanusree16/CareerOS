@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { useTheme } from '../context/ThemeContext';
+import { usersAPI, candidatesAPI } from '../services/api';
 
 const LinkedinIcon = (props) => (
   <svg
@@ -35,7 +36,7 @@ const LinkedinIcon = (props) => (
 );
 
 export default function ProfileSettings() {
-  const { user, updateUserProfile, addActivity, addNotification } = useApp();
+  const { user, candidate, updateUserProfile, updateCandidateProfile, addActivity, addNotification } = useApp();
   const { theme, toggleTheme } = useTheme();
 
   const [activeTab, setActiveTab] = useState('profile');
@@ -43,31 +44,59 @@ export default function ProfileSettings() {
   // ----------------------------------------------------
   // PROFILE STATE
   // ----------------------------------------------------
-  const [name, setName] = useState(user.name);
-  const [title, setTitle] = useState(user.title);
-  const [skills, setSkills] = useState(user.skills.join(', '));
-  const [degree, setDegree] = useState(user.education.degree);
-  const [college, setCollege] = useState(user.education.college);
-  const [cgpa, setCgpa] = useState(user.education.cgpa);
-  const [certifications, setCertifications] = useState(user.certifications.join(', '));
+  const [name, setName] = useState(user.name || '');
+  const [title, setTitle] = useState(user.headline || user.title || '');
+  const [skills, setSkills] = useState((user.skills || []).join(', '));
+  const [degree, setDegree] = useState(user.degree || (user.education && user.education.degree) || '');
+  const [college, setCollege] = useState(user.college || (user.education && user.education.college) || '');
+  const [cgpa, setCgpa] = useState(user.cgpa || (user.education && user.education.cgpa) || '');
+  const [certifications, setCertifications] = useState((user.certifications || []).join(', '));
   const [goals, setGoals] = useState('Become a tech lead in 2 years, expand cloud architecture scope.');
+  const [saving, setSaving] = useState(false);
 
-  const handleSave = (e) => {
+  const handleSave = async (e) => {
     e.preventDefault();
     const parsedSkills = skills.split(',').map(s => s.trim()).filter(Boolean);
     const parsedCerts = certifications.split(',').map(c => c.trim()).filter(Boolean);
 
-    updateUserProfile({
-      name,
-      title,
-      skills: parsedSkills,
-      certifications: parsedCerts,
-      education: { ...user.education, degree, college, cgpa: parseFloat(cgpa) }
-    });
+    setSaving(true);
+    try {
+      // 1. Update user model (name)
+      await usersAPI.update(user.id, { name });
+      updateUserProfile({ name });
 
-    addNotification('insight', 'Profile configuration settings updated successfully');
-    addActivity('Updated Settings', 'Polished skills and academic fields', 'user');
-    alert('Settings successfully updated!');
+      // 2. Update candidate model if exists
+      const candidateId = candidate?.id || user.id; // fallback if candidate flattened
+      if (candidateId) {
+        await candidatesAPI.update(candidateId, {
+          name,
+          headline: title,
+          skills: parsedSkills,
+          degree,
+          college,
+          cgpa: parseFloat(cgpa) || 0.0,
+          certifications: parsedCerts
+        });
+        updateCandidateProfile({
+          name,
+          headline: title,
+          skills: parsedSkills,
+          degree,
+          college,
+          cgpa: parseFloat(cgpa) || 0.0,
+          certifications: parsedCerts,
+          education: { degree, college, cgpa: parseFloat(cgpa) || 0.0 }
+        });
+      }
+
+      addNotification('insight', 'Profile configuration settings updated successfully');
+      addActivity('Updated Settings', 'Polished skills and academic fields', 'user');
+      alert('Settings successfully updated!');
+    } catch (err) {
+      alert('Failed to save settings. Please try again.');
+    } finally {
+      setSaving(false);
+    }
   };
 
   // ----------------------------------------------------
@@ -142,7 +171,7 @@ export default function ProfileSettings() {
                 : 'text-secondary hover:text-primary hover:bg-card-hover'
             }`}
           >
-            <Linkedin className="h-4 w-4" /> LinkedIn Optimizer
+            <LinkedinIcon className="h-4 w-4" /> LinkedIn Optimizer
           </button>
           <button
             onClick={() => setActiveTab('theme')}
@@ -258,9 +287,10 @@ export default function ProfileSettings() {
 
                 <button
                   type="submit"
-                  className="btn-primary flex items-center gap-1.5 px-6 py-2.5 font-bold shadow-md self-end"
+                  disabled={saving}
+                  className="btn-primary flex items-center gap-1.5 px-6 py-2.5 font-bold shadow-md self-end disabled:opacity-60"
                 >
-                  <Save className="h-4 w-4" /> Save Profile Configurations
+                  <Save className="h-4 w-4" /> {saving ? 'Saving...' : 'Save Profile Configurations'}
                 </button>
               </form>
             </motion.div>

@@ -1,6 +1,7 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
+import { useQuery } from '@tanstack/react-query';
 import {
   Sparkles,
   ArrowRight,
@@ -19,7 +20,7 @@ import {
   Star,
   Check
 } from 'lucide-react';
-import { testimonials, features } from '../data/mockData';
+import { landingAPI } from '../services/api';
 
 const iconMap = {
   Brain: Brain,
@@ -31,82 +32,110 @@ const iconMap = {
   Mic: Mic,
   DollarSign: DollarSign,
   MessageSquare: MessageSquare,
-  GraduationCap: GraduationCap,
+  Briefcase: GraduationCap,
   Trophy: Trophy,
   TrendingUp: TrendingUp,
 };
 
 export default function Landing() {
-  return (
-    <div className="min-h-screen bg-primary overflow-x-hidden relative noise">
-      {/* Background Decorative Gradients */}
-      <div className="absolute top-0 left-1/4 h-[500px] w-[500px] rounded-full bg-indigo-500/10 blur-[120px] pointer-events-none"></div>
-      <div className="absolute top-1/3 right-1/4 h-[600px] w-[600px] rounded-full bg-purple-500/10 blur-[150px] pointer-events-none"></div>
-      <div className="absolute bottom-10 left-1/3 h-[500px] w-[500px] rounded-full bg-cyan-500/10 blur-[130px] pointer-events-none"></div>
+  const { data: features = [], isLoading: loadingFeatures } = useQuery({
+    queryKey: ['landingFeatures'],
+    queryFn: () => landingAPI.getFeatures().then(r => r.data),
+    staleTime: 1000 * 60 * 60,
+  });
 
-      {/* Navigation Header */}
-      <header className="relative z-10 mx-auto max-w-7xl px-6 py-6 flex justify-between items-center border-b border-subtle bg-secondary/20 backdrop-blur-md">
-        <div className="flex items-center gap-2">
-          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-tr from-indigo-500 to-purple-600 text-white font-bold text-xl shadow-lg">
+  const { data: testimonials = [], isLoading: loadingTestimonials } = useQuery({
+    queryKey: ['landingTestimonials'],
+    queryFn: () => landingAPI.getTestimonials().then(r => r.data),
+    staleTime: 1000 * 60 * 60,
+  });
+
+  return (
+    <div className="min-h-screen bg-primary noise relative overflow-hidden flex flex-col justify-between">
+      {/* Background radial effects */}
+      <div className="absolute top-[-10%] left-[-10%] h-[600px] w-[600px] rounded-full bg-indigo-500/5 blur-[120px] pointer-events-none"></div>
+      <div className="absolute bottom-[-10%] right-[-10%] h-[600px] w-[600px] rounded-full bg-purple-500/5 blur-[120px] pointer-events-none"></div>
+
+      {/* Header Navigation */}
+      <header className="relative z-10 mx-auto max-w-7xl w-full px-6 py-6 flex justify-between items-center border-b border-subtle">
+        <Link to="/" className="flex items-center gap-2">
+          <div className="h-9 w-9 rounded-xl bg-gradient-to-tr from-indigo-500 to-purple-600 flex items-center justify-center font-bold text-white text-lg">
             C
           </div>
-          <div>
-            <span className="text-xl font-bold tracking-tight bg-gradient-to-r from-indigo-400 to-purple-400 bg-clip-text text-transparent">
-              CareerOS
-            </span>
-            <span className="text-[10px] text-muted uppercase tracking-wider block font-semibold leading-none">
-              AI Career Intel
-            </span>
-          </div>
-        </div>
-        <Link to="/auth" className="btn-primary">
-          <span>Enter App</span>
-          <ArrowRight className="h-4 w-4" />
+          <span className="font-black text-xl text-primary tracking-tight">CareerOS</span>
         </Link>
+        
+        <div className="flex items-center gap-4">
+          <Link to="/auth" className="text-xs font-bold text-secondary hover:text-primary transition-colors">
+            Sign In
+          </Link>
+          <Link
+            to="/auth"
+            className="btn-primary py-2 px-4 rounded-xl text-xs font-bold shadow-md shadow-indigo-500/10"
+          >
+            Start for Free
+          </Link>
+        </div>
       </header>
 
       {/* Hero Section */}
-      <section className="relative z-10 mx-auto max-w-7xl px-6 pt-20 pb-16 text-center">
+      <section className="relative z-10 mx-auto max-w-5xl px-6 pt-20 pb-16 text-center flex-1 flex flex-col justify-center items-center gap-6">
         <motion.div
-          initial={{ opacity: 0, y: 30 }}
+          initial={{ opacity: 0, y: 15 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.8 }}
-          className="flex flex-col items-center"
+          className="inline-flex items-center gap-1.5 rounded-full border border-indigo-500/20 bg-indigo-500/5 px-3 py-1 text-[11px] font-semibold text-indigo-400"
         >
-          <div className="inline-flex items-center gap-1.5 rounded-full border border-indigo-500/30 bg-indigo-500/5 px-3 py-1 text-xs font-semibold text-indigo-400 mb-6 backdrop-blur-sm">
-            <Sparkles className="h-3 w-3 animate-pulse" />
-            <span>Next-Gen Career Intelligence</span>
-          </div>
+          <Sparkles className="h-3.5 w-3.5" />
+          Powered by Advanced Agentic AI
+        </motion.div>
 
-          <h1 className="text-4xl md:text-6xl lg:text-7xl font-extrabold tracking-tight max-w-4xl text-primary leading-tight">
-            Your AI Career Mentor for <br />
-            <span className="bg-gradient-to-r from-indigo-400 via-purple-400 to-cyan-400 bg-clip-text text-transparent">
-              Smarter Career Decisions
-            </span>
-          </h1>
+        <motion.h1
+          initial={{ opacity: 0, y: 15 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 0.05 }}
+          className="text-4xl sm:text-5xl md:text-6xl font-black tracking-tight text-primary leading-tight max-w-4xl"
+        >
+          Your AI-Powered{' '}
+          <span className="bg-gradient-to-r from-indigo-400 via-purple-400 to-cyan-400 bg-clip-text text-transparent">
+            Career Accelerator
+          </span>
+        </motion.h1>
 
-          <p className="mt-6 text-base md:text-xl text-secondary max-w-2xl leading-relaxed">
-            Predict your ideal role, analyze your resume, discover skill gaps, generate learning roadmaps, and find jobs that truly match your profile.
-          </p>
+        <motion.p
+          initial={{ opacity: 0, y: 15 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 0.1 }}
+          className="text-base md:text-lg text-secondary leading-relaxed max-w-2xl"
+        >
+          Optimize your resume, prepare for mock technical interviews, map custom learning roadmaps, and match with ideal jobs using agentic AI.
+        </motion.p>
 
-          <div className="mt-10 flex flex-col sm:flex-row gap-4 items-center justify-center">
-            <Link to="/auth" className="btn-primary text-base px-8 py-3.5 rounded-xl shadow-xl shadow-indigo-500/20">
-              Get Started
-            </Link>
-            <a
-              href="https://www.youtube.com"
-              target="_blank"
-              rel="noreferrer"
-              className="btn-secondary text-base px-8 py-3.5 rounded-xl"
-            >
-              Watch Demo
-            </a>
-          </div>
+        <motion.div
+          initial={{ opacity: 0, y: 15 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 0.15 }}
+          className="flex flex-col sm:flex-row items-center gap-4 mt-4"
+        >
+          <Link
+            to="/auth"
+            className="btn-primary text-base px-8 py-3.5 rounded-xl shadow-lg shadow-indigo-500/20 w-full sm:w-auto justify-center"
+          >
+            <span>Launch AI Engine</span>
+            <ArrowRight className="h-5 w-5" />
+          </Link>
+          <a
+            href="https://youtube.com"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="btn-secondary text-base px-8 py-3.5 rounded-xl w-full sm:w-auto justify-center"
+          >
+            Watch Demo
+          </a>
         </motion.div>
       </section>
 
       {/* Statistics Section */}
-      <section className="relative z-10 mx-auto max-w-6xl px-6 py-12 border-y border-subtle my-8 bg-secondary/10 backdrop-blur-sm rounded-3xl">
+      <section className="relative z-10 mx-auto max-w-6xl w-full px-6 py-12 border-y border-subtle my-8 bg-secondary/10 backdrop-blur-sm rounded-3xl">
         <div className="grid grid-cols-2 md:grid-cols-4 gap-8 text-center">
           <div>
             <p className="text-3xl md:text-4xl font-extrabold text-primary">10,000+</p>
@@ -128,69 +157,81 @@ export default function Landing() {
       </section>
 
       {/* Features Grid */}
-      <section className="relative z-10 mx-auto max-w-7xl px-6 py-20">
+      <section className="relative z-10 mx-auto max-w-7xl w-full px-6 py-20">
         <div className="text-center max-w-2xl mx-auto mb-16">
           <h2 className="text-3xl md:text-4xl font-extrabold text-primary">All-in-One Career Accelerator</h2>
           <p className="text-secondary mt-3">Leverage state-of-the-art AI agents to drive your professional development, resumes, and interview skills.</p>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-          {features.map((feat, idx) => {
-            const Icon = iconMap[feat.icon] || Brain;
-            return (
-              <motion.div
-                key={idx}
-                initial={{ opacity: 0, y: 20 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true }}
-                transition={{ delay: idx * 0.05 }}
-                className="card p-6 flex flex-col items-start gap-4 hover:-translate-y-1 transition-all duration-300"
-              >
-                <div className={`p-3 rounded-xl bg-indigo-500/10 border border-indigo-500/20 text-indigo-400`}>
-                  <Icon className="h-6 w-6" />
-                </div>
-                <h3 className="font-bold text-lg text-primary">{feat.title}</h3>
-                <p className="text-sm text-secondary leading-relaxed">{feat.description}</p>
-              </motion.div>
-            );
-          })}
-        </div>
+        {loadingFeatures ? (
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+            {[...Array(6)].map((_, i) => <div key={i} className="card p-6 h-40 animate-pulse bg-secondary/40" />)}
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+            {features.map((feat, idx) => {
+              const Icon = iconMap[feat.icon] || Brain;
+              return (
+                <motion.div
+                  key={idx}
+                  initial={{ opacity: 0, y: 20 }}
+                  whileInView={{ opacity: 1, y: 0 }}
+                  viewport={{ once: true }}
+                  transition={{ delay: idx * 0.05 }}
+                  className="card p-6 flex flex-col items-start gap-4 hover:-translate-y-1 transition-all duration-300"
+                >
+                  <div className={`p-3 rounded-xl bg-indigo-500/10 border border-indigo-500/20 text-indigo-400`}>
+                    <Icon className="h-6 w-6" />
+                  </div>
+                  <h3 className="font-bold text-lg text-primary">{feat.title}</h3>
+                  <p className="text-sm text-secondary leading-relaxed">{feat.description}</p>
+                </motion.div>
+              );
+            })}
+          </div>
+        )}
       </section>
 
       {/* Testimonials */}
-      <section className="relative z-10 mx-auto max-w-7xl px-6 py-20 border-t border-subtle">
+      <section className="relative z-10 mx-auto max-w-7xl w-full px-6 py-20 border-t border-subtle">
         <div className="text-center max-w-2xl mx-auto mb-16">
           <h2 className="text-3xl md:text-4xl font-extrabold text-primary">Loved by Tech Professionals</h2>
           <p className="text-secondary mt-3">See how developers, managers, and students leverage CareerOS to jumpstart their career trajectories.</p>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-          {testimonials.map((test, idx) => (
-            <div key={idx} className="card p-6 flex flex-col justify-between gap-6 bg-secondary/30">
-              <div className="flex flex-col gap-3">
-                <div className="flex gap-1">
-                  {Array.from({ length: test.rating }).map((_, i) => (
-                    <Star key={i} className="h-4 w-4 fill-amber-400 text-amber-400" />
-                  ))}
+        {loadingTestimonials ? (
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+            {[...Array(4)].map((_, i) => <div key={i} className="card p-6 h-40 animate-pulse bg-secondary/40" />)}
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+            {testimonials.map((test, idx) => (
+              <div key={idx} className="card p-6 flex flex-col justify-between gap-6 bg-secondary/30">
+                <div className="flex flex-col gap-3">
+                  <div className="flex gap-1">
+                    {Array.from({ length: test.rating }).map((_, i) => (
+                      <Star key={i} className="h-4 w-4 fill-amber-400 text-amber-400" />
+                    ))}
+                  </div>
+                  <p className="text-sm text-secondary italic leading-relaxed">"{test.text}"</p>
                 </div>
-                <p className="text-sm text-secondary italic leading-relaxed">"{test.text}"</p>
+                <div className="flex items-center gap-3">
+                  <div className="h-9 w-9 rounded-lg bg-gradient-to-tr from-indigo-500 to-purple-600 flex items-center justify-center font-bold text-white text-xs">
+                    {test.avatar}
+                  </div>
+                  <div>
+                    <h4 className="font-bold text-xs text-primary">{test.name}</h4>
+                    <span className="text-[10px] text-indigo-400 font-semibold">{test.role}</span>
+                  </div>
+                </div>
               </div>
-              <div className="flex items-center gap-3">
-                <div className="h-9 w-9 rounded-lg bg-gradient-to-tr from-indigo-500 to-purple-600 flex items-center justify-center font-bold text-white text-xs">
-                  {test.avatar}
-                </div>
-                <div>
-                  <h4 className="font-bold text-xs text-primary">{test.name}</h4>
-                  <span className="text-[10px] text-indigo-400 font-semibold">{test.role}</span>
-                </div>
-              </div>
-            </div>
-          ))}
-        </div>
+            ))}
+          </div>
+        )}
       </section>
 
       {/* Pricing Section */}
-      <section className="relative z-10 mx-auto max-w-7xl px-6 py-20 border-t border-subtle">
+      <section className="relative z-10 mx-auto max-w-7xl w-full px-6 py-20 border-t border-subtle">
         <div className="text-center max-w-2xl mx-auto mb-16">
           <h2 className="text-3xl md:text-4xl font-extrabold text-primary">Simple, Flexible Pricing</h2>
           <p className="text-secondary mt-3">Unlock full access to AI recommendations, resume checks, and interview coaches.</p>
@@ -198,86 +239,104 @@ export default function Landing() {
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-8 max-w-5xl mx-auto">
           {/* Free Tier */}
-          <div className="card p-8 flex flex-col justify-between border-subtle relative bg-secondary/10">
+          <div className="card p-8 flex flex-col gap-6 relative overflow-hidden bg-secondary/10">
             <div>
               <h3 className="font-bold text-lg text-primary">Free Tier</h3>
-              <p className="text-xs text-secondary mt-1">Great for exploring predictions</p>
-              <div className="my-6">
-                <span className="text-3xl font-extrabold text-primary">₹0</span>
-                <span className="text-xs text-secondary"> / month</span>
-              </div>
-              <ul className="flex flex-col gap-3 text-xs text-secondary">
-                <li className="flex items-center gap-2"><Check className="h-4 w-4 text-indigo-400" /> 3 AI Predictions / month</li>
-                <li className="flex items-center gap-2"><Check className="h-4 w-4 text-indigo-400" /> Basic Job Matching</li>
-                <li className="flex items-center gap-2"><Check className="h-4 w-4 text-indigo-400" /> Resume Analyzer (1 upload)</li>
-              </ul>
+              <p className="text-xs text-secondary mt-1">Get started with standard insights</p>
             </div>
-            <Link to="/auth" className="btn-secondary text-center justify-center mt-8 text-xs font-semibold">
-              Get Started Free
+            <div className="flex items-baseline">
+              <span className="text-4xl font-black text-primary">₹0</span>
+              <span className="text-xs text-secondary ml-1">/ month</span>
+            </div>
+            <ul className="space-y-3 text-xs text-secondary border-t border-subtle pt-6 flex-1">
+              <li className="flex items-center gap-2">
+                <Check className="h-4 w-4 text-emerald-400" />
+                3 AI Career Analyses / Mo
+              </li>
+              <li className="flex items-center gap-2">
+                <Check className="h-4 w-4 text-emerald-400" />
+                Standard Job Search Matched Index
+              </li>
+              <li className="flex items-center gap-2">
+                <Check className="h-4 w-4 text-emerald-400" />
+                Standard Roadmaps & Projects Checklist
+              </li>
+            </ul>
+            <Link to="/auth" className="btn-secondary py-3 justify-center text-sm font-bold">
+              Sign Up Free
             </Link>
           </div>
 
-          {/* Premium Tier */}
-          <div className="card p-8 flex flex-col justify-between border-indigo-500/50 glow-border relative bg-indigo-500/5">
-            <div className="absolute top-0 right-6 -translate-y-1/2 rounded-full bg-gradient-to-r from-indigo-500 to-purple-600 px-3 py-1 text-[10px] font-bold text-white uppercase tracking-wider">
-              Most Popular
+          {/* Pro Tier */}
+          <div className="card p-8 flex flex-col gap-6 relative overflow-hidden border-indigo-500/50 bg-indigo-500/5 shadow-xl shadow-indigo-500/5">
+            <div className="absolute top-0 right-0 bg-indigo-600 text-white text-[9px] font-black uppercase tracking-wider py-1 px-3 rounded-bl-xl">
+              Recommended
             </div>
             <div>
-              <h3 className="font-bold text-lg text-primary">Pro Plan</h3>
-              <p className="text-xs text-indigo-300 mt-1">For active job seekers</p>
-              <div className="my-6">
-                <span className="text-3xl font-extrabold text-primary">₹999</span>
-                <span className="text-xs text-secondary"> / month</span>
-              </div>
-              <ul className="flex flex-col gap-3 text-xs text-secondary">
-                <li className="flex items-center gap-2"><Check className="h-4 w-4 text-indigo-400" /> Unlimited predictions</li>
-                <li className="flex items-center gap-2"><Check className="h-4 w-4 text-indigo-400" /> Deep Resume ATS Analyzer</li>
-                <li className="flex items-center gap-2"><Check className="h-4 w-4 text-indigo-400" /> Interactive Learning Roadmaps</li>
-                <li className="flex items-center gap-2"><Check className="h-4 w-4 text-indigo-400" /> AI Coach chat support</li>
-              </ul>
+              <h3 className="font-bold text-lg text-primary">Pro Tier</h3>
+              <p className="text-xs text-secondary mt-1">Accelerate career path optimization</p>
             </div>
-            <Link to="/auth" className="btn-primary text-center justify-center mt-8 text-xs font-semibold">
-              Upgrade to Pro
+            <div className="flex items-baseline">
+              <span className="text-4xl font-black text-indigo-400">₹999</span>
+              <span className="text-xs text-secondary ml-1">/ month</span>
+            </div>
+            <ul className="space-y-3 text-xs text-secondary border-t border-subtle pt-6 flex-1">
+              <li className="flex items-center gap-2">
+                <Check className="h-4 w-4 text-indigo-400" />
+                Unlimited AI Analyses & Predictions
+              </li>
+              <li className="flex items-center gap-2">
+                <Check className="h-4 w-4 text-indigo-400" />
+                Deep Gap Analysis & Priority Matched Index
+              </li>
+              <li className="flex items-center gap-2">
+                <Check className="h-4 w-4 text-indigo-400" />
+                Unlimited Resume Scans & Suggestions
+              </li>
+              <li className="flex items-center gap-2">
+                <Check className="h-4 w-4 text-indigo-400" />
+                AI Interview Prep Simulator
+              </li>
+            </ul>
+            <Link to="/auth" className="btn-primary py-3 justify-center text-sm font-bold">
+              Buy Pro Plan
             </Link>
           </div>
 
-          {/* Elite Tier */}
-          <div className="card p-8 flex flex-col justify-between border-subtle bg-secondary/10">
+          {/* Enterprise Tier */}
+          <div className="card p-8 flex flex-col gap-6 relative overflow-hidden bg-secondary/10">
             <div>
               <h3 className="font-bold text-lg text-primary">Enterprise</h3>
-              <p className="text-xs text-secondary mt-1">For bootcamps & universities</p>
-              <div className="my-6">
-                <span className="text-3xl font-extrabold text-primary">Custom</span>
-              </div>
-              <ul className="flex flex-col gap-3 text-xs text-secondary">
-                <li className="flex items-center gap-2"><Check className="h-4 w-4 text-indigo-400" /> Custom API Access</li>
-                <li className="flex items-center gap-2"><Check className="h-4 w-4 text-indigo-400" /> Dedicated AI Instance</li>
-                <li className="flex items-center gap-2"><Check className="h-4 w-4 text-indigo-400" /> Full student progress reports</li>
-              </ul>
+              <p className="text-xs text-secondary mt-1">Custom designs for universities</p>
             </div>
-            <a href="mailto:sales@career-os.ai" className="btn-secondary text-center justify-center mt-8 text-xs font-semibold">
-              Contact Sales
+            <div className="flex items-baseline">
+              <span className="text-4xl font-black text-primary">Contact</span>
+              <span className="text-xs text-secondary ml-1">sales</span>
+            </div>
+            <ul className="space-y-3 text-xs text-secondary border-t border-subtle pt-6 flex-1">
+              <li className="flex items-center gap-2">
+                <Check className="h-4 w-4 text-emerald-400" />
+                Bulk Student Assessments Analytics
+              </li>
+              <li className="flex items-center gap-2">
+                <Check className="h-4 w-4 text-emerald-400" />
+                API integrations & LMS syncing
+              </li>
+              <li className="flex items-center gap-2">
+                <Check className="h-4 w-4 text-emerald-400" />
+                SLA guarantees & dedicated support
+              </li>
+            </ul>
+            <a href="mailto:sales@careeros.ai" className="btn-secondary py-3 justify-center text-sm font-bold">
+              Email Sales
             </a>
           </div>
         </div>
       </section>
 
       {/* Footer */}
-      <footer className="relative z-10 border-t border-subtle bg-secondary/30 px-6 py-12 text-center text-xs text-muted">
-        <div className="mx-auto max-w-7xl flex flex-col md:flex-row justify-between items-center gap-6">
-          <div className="flex items-center gap-2">
-            <div className="flex h-6 w-6 items-center justify-center rounded-lg bg-indigo-500 text-white font-bold text-sm">
-              C
-            </div>
-            <span className="font-semibold text-primary">CareerOS AI</span>
-          </div>
-          <div className="flex gap-6">
-            <a href="/terms" className="hover:text-primary transition-colors">Terms of Service</a>
-            <a href="/privacy" className="hover:text-primary transition-colors">Privacy Policy</a>
-            <a href="/security" className="hover:text-primary transition-colors">Security</a>
-          </div>
-          <p>© {new Date().getFullYear()} CareerOS AI Platform. All rights reserved.</p>
-        </div>
+      <footer className="relative z-10 border-t border-subtle bg-secondary/20 py-8 text-center text-xs text-muted">
+        <p>&copy; {new Date().getFullYear()} CareerOS AI Accelerator. All rights reserved.</p>
       </footer>
     </div>
   );

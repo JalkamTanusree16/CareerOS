@@ -1,55 +1,47 @@
 import React from 'react';
 import { useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
+import { useQuery } from '@tanstack/react-query';
 import {
-  ResponsiveContainer,
-  LineChart,
-  Line,
-  XAxis,
-  YAxis,
-  Tooltip,
-  BarChart,
-  Bar,
-  PieChart,
-  Pie,
-  Cell,
-  AreaChart,
-  Area
+  ResponsiveContainer, LineChart, Line, XAxis, YAxis, Tooltip,
+  BarChart, Bar, PieChart, Pie, Cell, AreaChart, Area
 } from 'recharts';
 import {
-  TrendingUp,
-  Brain,
-  Search,
-  FileText,
-  Zap,
-  Map,
-  Code,
-  Mic,
-  DollarSign,
-  MessageSquare,
-  Award,
-  ChevronRight,
-  Sparkles,
-  ArrowUpRight,
-  BookOpen
+  TrendingUp, Brain, Search, FileText, Zap, Map, Code, Mic,
+  DollarSign, MessageSquare, Award, ChevronRight, Sparkles, ArrowUpRight, BookOpen
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
-import {
-  skillGrowthData,
-  weeklyLearningData,
-  jobMatchData,
-  careerProgressData
-} from '../data/mockData';
+import { dashboardAPI } from '../services/api';
+
+const tooltipStyle = {
+  background: 'var(--bg-card)', border: '1px solid var(--border)',
+  borderRadius: '0.75rem', color: 'var(--text-primary)', fontSize: '12px'
+};
 
 export default function Dashboard() {
   const { user, activityFeed, addActivity } = useApp();
   const navigate = useNavigate();
 
+  const { data: dashData, isLoading } = useQuery({
+    queryKey: ['dashboard'],
+    queryFn: () => dashboardAPI.get().then(r => r.data),
+    staleTime: 1000 * 60 * 2,
+  });
+
+  const skillGrowthData = dashData?.skillGrowth || [];
+  const weeklyLearningData = dashData?.weeklyLearning || [];
+  const careerProgressData = dashData?.careerProgress || [];
+  const jobMatchData = dashData?.jobMatch || [
+    { name: 'Strong Match', value: 35, color: '#6366f1' },
+    { name: 'Good Match', value: 40, color: '#06b6d4' },
+    { name: 'Partial Match', value: 25, color: '#8b5cf6' },
+  ];
+
   const kpis = [
-    { label: 'Career Readiness Score', val: user.careerScore, max: 100, color: 'text-indigo-400', border: 'border-indigo-500/20', bg: 'bg-indigo-500/5', icon: Brain, path: '/prediction' },
-    { label: 'Resume ATS Score', val: user.atsScore, max: 100, color: 'text-cyan-400', border: 'border-cyan-500/20', bg: 'bg-cyan-500/5', icon: FileText, path: '/resume' },
-    { label: 'Job Match Percentage', val: user.jobMatchPct, max: 100, color: 'text-purple-400', border: 'border-purple-500/20', bg: 'bg-purple-500/5', icon: Search, path: '/jobs' },
-    { label: 'Interview Readiness Score', val: user.interviewScore, max: 100, color: 'text-rose-400', border: 'border-rose-500/20', bg: 'bg-rose-500/5', icon: Mic, path: '/interview' },
+    { label: 'Career Readiness Score', val: user.careerScore || 82, max: 100, color: 'text-indigo-400', border: 'border-indigo-500/20', bg: 'bg-indigo-500/5', icon: Brain, path: '/prediction' },
+    { label: 'Resume ATS Score', val: user.atsScore || 74, max: 100, color: 'text-cyan-400', border: 'border-cyan-500/20', bg: 'bg-cyan-500/5', icon: FileText, path: '/resume' },
+    { label: 'Job Match Percentage', val: user.jobMatchPct || 68, max: 100, color: 'text-purple-400', border: 'border-purple-500/20', bg: 'bg-purple-500/5', icon: Search, path: '/jobs' },
+    { label: 'Interview Readiness Score', val: user.interviewScore || 71, max: 100, color: 'text-rose-400', border: 'border-rose-500/20', bg: 'bg-rose-500/5', icon: Mic, path: '/interview' },
   ];
 
   const quickActions = [
@@ -61,7 +53,6 @@ export default function Dashboard() {
 
   return (
     <div className="space-y-8">
-      {/* Header Panel */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h1 className="text-3xl font-extrabold text-primary tracking-tight">Career Dashboard</h1>
@@ -72,12 +63,12 @@ export default function Dashboard() {
         <div className="flex items-center gap-2 rounded-2xl border border-subtle bg-card p-3 shadow-lg max-w-sm">
           <Sparkles className="h-5 w-5 text-indigo-400 animate-pulse shrink-0" />
           <p className="text-xs text-secondary leading-relaxed">
-            <span className="font-bold text-primary">AI Insight:</span> Add Docker & Kubernetes to boost job matches by <span className="text-emerald-400 font-bold">14%</span>.
+            <span className="font-bold text-primary">AI Insight:</span> Add Docker &amp; Kubernetes to boost job matches by <span className="text-emerald-400 font-bold">14%</span>.
           </p>
         </div>
       </div>
 
-      {/* Top KPI Cards Grid */}
+      {/* KPI Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
         {kpis.map((kpi, idx) => {
           const Icon = kpi.icon;
@@ -97,38 +88,28 @@ export default function Dashboard() {
                 </div>
               </div>
               <div className="mt-4 flex items-baseline gap-2">
-                <span className={`text-4xl font-extrabold ${kpi.color}`}>{kpi.val}</span>
+                <span className={`text-4xl font-extrabold ${kpi.color}`}>
+                  {isLoading ? '...' : kpi.val}
+                </span>
                 <span className="text-xs text-muted">/ {kpi.max}</span>
               </div>
-              {/* Progress bar visual indicator */}
               <div className="w-full bg-secondary/50 rounded-full h-1.5 mt-3 overflow-hidden border border-subtle">
                 <div
-                  className={`h-full rounded-full ${
-                    kpi.color.includes('indigo')
-                      ? 'bg-indigo-500'
-                      : kpi.color.includes('cyan')
-                      ? 'bg-cyan-500'
-                      : kpi.color.includes('purple')
-                      ? 'bg-purple-500'
-                      : 'bg-rose-500'
-                  }`}
+                  className={`h-full rounded-full ${kpi.color.includes('indigo') ? 'bg-indigo-500' : kpi.color.includes('cyan') ? 'bg-cyan-500' : kpi.color.includes('purple') ? 'bg-purple-500' : 'bg-rose-500'}`}
                   style={{ width: `${(kpi.val / kpi.max) * 100}%` }}
-                ></div>
+                />
               </div>
             </motion.div>
           );
         })}
       </div>
 
-      {/* Main Charts & Content Grid */}
+      {/* Charts Grid */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-        
-        {/* Chart 1: Skill Growth Trend */}
         <div className="card p-6 lg:col-span-2">
           <div className="flex items-center justify-between mb-4">
             <h3 className="font-bold text-sm text-primary flex items-center gap-1.5">
-              <TrendingUp className="h-4 w-4 text-indigo-400" />
-              Skill Growth Trend
+              <TrendingUp className="h-4 w-4 text-indigo-400" /> Skill Growth Trend
             </h3>
             <span className="text-[10px] bg-indigo-500/10 text-indigo-400 px-2 py-0.5 rounded font-semibold">Updated weekly</span>
           </div>
@@ -137,57 +118,29 @@ export default function Dashboard() {
               <LineChart data={skillGrowthData}>
                 <XAxis dataKey="month" stroke="var(--text-muted)" fontSize={11} tickLine={false} axisLine={false} />
                 <YAxis stroke="var(--text-muted)" fontSize={11} tickLine={false} axisLine={false} />
-                <Tooltip
-                  contentStyle={{
-                    background: 'var(--bg-card)',
-                    border: '1px solid var(--border)',
-                    borderRadius: '0.75rem',
-                    color: 'var(--text-primary)',
-                    fontSize: '12px'
-                  }}
-                />
+                <Tooltip contentStyle={tooltipStyle} />
                 <Line type="monotone" dataKey="score" stroke="#6366f1" strokeWidth={3} dot={{ r: 4 }} activeDot={{ r: 6 }} />
               </LineChart>
             </ResponsiveContainer>
           </div>
         </div>
 
-        {/* Chart 2: Job Match Analytics */}
         <div className="card p-6">
           <h3 className="font-bold text-sm text-primary mb-4 flex items-center gap-1.5">
-            <Search className="h-4 w-4 text-cyan-400" />
-            Job Match Analytics
+            <Search className="h-4 w-4 text-cyan-400" /> Job Match Analytics
           </h3>
           <div className="h-56 w-full flex items-center justify-center relative">
             <ResponsiveContainer width="100%" height="100%">
               <PieChart>
-                <Pie
-                  data={jobMatchData}
-                  cx="50%"
-                  cy="50%"
-                  innerRadius={60}
-                  outerRadius={80}
-                  paddingAngle={5}
-                  dataKey="value"
-                >
-                  {jobMatchData.map((entry, index) => (
-                    <Cell key={`cell-${index}`} fill={entry.color} />
-                  ))}
+                <Pie data={jobMatchData} cx="50%" cy="50%" innerRadius={60} outerRadius={80} paddingAngle={5} dataKey="value">
+                  {jobMatchData.map((entry, index) => <Cell key={`cell-${index}`} fill={entry.color} />)}
                 </Pie>
-                <Tooltip
-                  contentStyle={{
-                    background: 'var(--bg-card)',
-                    border: '1px solid var(--border)',
-                    borderRadius: '0.75rem',
-                    color: 'var(--text-primary)',
-                    fontSize: '12px'
-                  }}
-                />
+                <Tooltip contentStyle={tooltipStyle} />
               </PieChart>
             </ResponsiveContainer>
             <div className="absolute flex flex-col items-center justify-center">
-              <span className="text-2xl font-black text-primary">{user.jobMatchPct}%</span>
-              <span className="text-[10px] text-muted uppercase tracking-wider font-semibold">Average Match</span>
+              <span className="text-2xl font-black text-primary">{user.jobMatchPct || 68}%</span>
+              <span className="text-[10px] text-muted uppercase tracking-wider font-semibold">Avg Match</span>
             </div>
           </div>
           <div className="flex justify-around text-xs text-secondary mt-2">
@@ -200,32 +153,22 @@ export default function Dashboard() {
           </div>
         </div>
 
-        {/* Chart 3: Career Progress Timeline */}
         <div className="card p-6 lg:col-span-2">
           <h3 className="font-bold text-sm text-primary mb-4 flex items-center gap-1.5">
-            <Award className="h-4 w-4 text-purple-400" />
-            Career Progress Timeline
+            <Award className="h-4 w-4 text-purple-400" /> Career Progress Timeline
           </h3>
           <div className="h-64 w-full">
             <ResponsiveContainer width="100%" height="100%">
               <AreaChart data={careerProgressData}>
                 <defs>
                   <linearGradient id="colorSkills" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor="#8b5cf6" stopOpacity={0.2}/>
-                    <stop offset="95%" stopColor="#8b5cf6" stopOpacity={0}/>
+                    <stop offset="5%" stopColor="#8b5cf6" stopOpacity={0.2} />
+                    <stop offset="95%" stopColor="#8b5cf6" stopOpacity={0} />
                   </linearGradient>
                 </defs>
                 <XAxis dataKey="month" stroke="var(--text-muted)" fontSize={11} tickLine={false} axisLine={false} />
                 <YAxis stroke="var(--text-muted)" fontSize={11} tickLine={false} axisLine={false} />
-                <Tooltip
-                  contentStyle={{
-                    background: 'var(--bg-card)',
-                    border: '1px solid var(--border)',
-                    borderRadius: '0.75rem',
-                    color: 'var(--text-primary)',
-                    fontSize: '12px'
-                  }}
-                />
+                <Tooltip contentStyle={tooltipStyle} />
                 <Area type="monotone" dataKey="skills" stroke="#8b5cf6" fillOpacity={1} fill="url(#colorSkills)" strokeWidth={2.5} />
                 <Area type="monotone" dataKey="projects" stroke="#06b6d4" fillOpacity={0} strokeWidth={2} />
               </AreaChart>
@@ -233,38 +176,25 @@ export default function Dashboard() {
           </div>
         </div>
 
-        {/* Chart 4: Weekly Learning Activity */}
         <div className="card p-6">
           <h3 className="font-bold text-sm text-primary mb-4 flex items-center gap-1.5">
-            <BookOpen className="h-4 w-4 text-emerald-400" />
-            Weekly Learning Activity
+            <BookOpen className="h-4 w-4 text-emerald-400" /> Weekly Learning Activity
           </h3>
           <div className="h-64 w-full">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={weeklyLearningData}>
                 <XAxis dataKey="day" stroke="var(--text-muted)" fontSize={11} tickLine={false} axisLine={false} />
                 <YAxis stroke="var(--text-muted)" fontSize={11} tickLine={false} axisLine={false} />
-                <Tooltip
-                  contentStyle={{
-                    background: 'var(--bg-card)',
-                    border: '1px solid var(--border)',
-                    borderRadius: '0.75rem',
-                    color: 'var(--text-primary)',
-                    fontSize: '12px'
-                  }}
-                />
+                <Tooltip contentStyle={tooltipStyle} />
                 <Bar dataKey="hours" fill="#10b981" radius={[4, 4, 0, 0]} />
               </BarChart>
             </ResponsiveContainer>
           </div>
         </div>
-
       </div>
 
-      {/* Widgets & Quick Actions Row */}
+      {/* Actions & Activity */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-        
-        {/* Quick Actions Panel */}
         <div className="card p-6 flex flex-col justify-between">
           <div>
             <h3 className="font-bold text-sm text-primary mb-4">Quick Actions</h3>
@@ -272,14 +202,8 @@ export default function Dashboard() {
               {quickActions.map((action, idx) => {
                 const Icon = action.icon;
                 return (
-                  <button
-                    key={idx}
-                    onClick={() => {
-                      addActivity(action.label, 'Opened via Quick Actions');
-                      navigate(action.path);
-                    }}
-                    className={`flex flex-col items-start gap-2 rounded-xl p-3 bg-gradient-to-br ${action.color} text-white shadow hover:scale-102 active:scale-98 transition-all text-left`}
-                  >
+                  <button key={idx} onClick={() => { addActivity(action.label, 'Opened via Quick Actions'); navigate(action.path); }}
+                    className={`flex flex-col items-start gap-2 rounded-xl p-3 bg-gradient-to-br ${action.color} text-white shadow hover:scale-102 active:scale-98 transition-all text-left`}>
                     <Icon className="h-5 w-5 opacity-90" />
                     <div>
                       <h4 className="font-bold text-xs leading-none">{action.label}</h4>
@@ -296,11 +220,9 @@ export default function Dashboard() {
           </div>
         </div>
 
-        {/* Recommended & Missing Widgets */}
         <div className="card p-6 flex flex-col justify-between gap-4">
           <div>
             <h3 className="font-bold text-sm text-primary mb-3">AI Suggestions</h3>
-            
             <div className="space-y-3">
               <div className="flex justify-between items-center p-2.5 rounded-xl bg-secondary/50 border border-subtle">
                 <div>
@@ -311,7 +233,6 @@ export default function Dashboard() {
                   <ArrowUpRight className="h-4 w-4" />
                 </button>
               </div>
-
               <div className="p-2.5 rounded-xl bg-secondary/50 border border-subtle">
                 <h4 className="font-semibold text-xs text-primary mb-1">Missing Target Skills</h4>
                 <div className="flex flex-wrap gap-1.5 mt-1">
@@ -320,7 +241,6 @@ export default function Dashboard() {
                   <span className="badge badge-rose text-[9px]">System Design</span>
                 </div>
               </div>
-
               <div className="flex justify-between items-center p-2.5 rounded-xl bg-secondary/50 border border-subtle">
                 <div>
                   <h4 className="font-semibold text-xs text-primary">Recommended Project</h4>
@@ -332,29 +252,25 @@ export default function Dashboard() {
               </div>
             </div>
           </div>
-
           <div className="border-t border-subtle pt-3 text-xs text-secondary flex justify-between items-center">
             <span>Certification: AWS DevOps Pro</span>
             <span className="text-[10px] text-amber-500 font-bold">Planned</span>
           </div>
         </div>
 
-        {/* Recent Activity Feed */}
         <div className="card p-6">
           <h3 className="font-bold text-sm text-primary mb-4">Recent Activity</h3>
           <div className="flex flex-col gap-3 max-h-64 overflow-y-auto scrollbar-thin">
+            {activityFeed.length === 0 && (
+              <p className="text-xs text-muted text-center py-4">No activity yet. Start using CareerOS!</p>
+            )}
             {activityFeed.map((act) => (
               <div key={act.id} className="flex gap-3 text-xs">
                 <div className="h-7 w-7 rounded-lg bg-secondary border border-subtle flex items-center justify-center shrink-0">
-                  {act.icon === 'file' ? (
-                    <FileText className="h-3.5 w-3.5 text-indigo-400" />
-                  ) : act.icon === 'briefcase' ? (
-                    <Search className="h-3.5 w-3.5 text-cyan-400" />
-                  ) : act.icon === 'check' ? (
-                    <Zap className="h-3.5 w-3.5 text-emerald-400" />
-                  ) : (
-                    <Sparkles className="h-3.5 w-3.5 text-purple-400" />
-                  )}
+                  {act.icon === 'file' ? <FileText className="h-3.5 w-3.5 text-indigo-400" /> :
+                   act.icon === 'briefcase' ? <Search className="h-3.5 w-3.5 text-cyan-400" /> :
+                   act.icon === 'check' ? <Zap className="h-3.5 w-3.5 text-emerald-400" /> :
+                   <Sparkles className="h-3.5 w-3.5 text-purple-400" />}
                 </div>
                 <div className="flex-1 min-w-0">
                   <p className="font-bold text-primary truncate leading-tight">{act.action}</p>
@@ -365,7 +281,6 @@ export default function Dashboard() {
             ))}
           </div>
         </div>
-
       </div>
     </div>
   );

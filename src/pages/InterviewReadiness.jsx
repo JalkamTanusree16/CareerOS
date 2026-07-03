@@ -1,5 +1,6 @@
 import React, { useState, useMemo } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
+import { useQuery } from '@tanstack/react-query';
 import {
   Mic,
   Award,
@@ -34,6 +35,7 @@ import {
 } from 'recharts';
 import { useApp } from '../context/AppContext';
 import { getTodayChallenge } from '../context/AppContext';
+import { interviewAPI } from '../services/api';
 
 export default function InterviewReadiness() {
   const { user, addActivity, addNotification, streak, todaySolved, markChallengeComplete } = useApp();
@@ -45,31 +47,25 @@ export default function InterviewReadiness() {
   const [activeTab, setActiveTab] = useState('stats');
 
   // ----------------------------------------------------
-  // MODE 1: ORIGINAL STATS DETAILS
+  // MODE 1: STATS — fetch from backend
   // ----------------------------------------------------
-  const sections = [
-    { label: 'Technical Readiness', score: 78, color: 'bg-indigo-500' },
-    { label: 'System Design Readiness', score: 62, color: 'bg-purple-500' },
-    { label: 'Aptitude Readiness', score: 85, color: 'bg-cyan-500' },
-    { label: 'Communication Readiness', score: 71, color: 'bg-emerald-500' },
+  const { data: readinessData, isLoading: readinessLoading } = useQuery({
+    queryKey: ['interviewReadiness'],
+    queryFn: () => interviewAPI.getReadiness().then(r => r.data),
+    staleTime: 1000 * 60 * 5,
+  });
+
+  const sections = readinessData?.sections || [
+    { label: 'Technical Readiness', score: 0, color: 'bg-indigo-500' },
+    { label: 'System Design Readiness', score: 0, color: 'bg-purple-500' },
+    { label: 'Aptitude Readiness', score: 0, color: 'bg-cyan-500' },
+    { label: 'Communication Readiness', score: 0, color: 'bg-emerald-500' },
   ];
-  const weakAreas = [
-    { topic: 'Dynamic Programming', reason: 'Failed 2 out of 3 mock tests on Knapsack variants' },
-    { topic: 'Load Balancers & Caching', reason: 'Struggled to detail cache eviction policies in System Design mock' },
-    { topic: 'Pacing & Tone Modulation', reason: 'Speech speed was measured 15% faster than average during mock interviews' }
-  ];
-  const resources = [
-    { title: 'System Design Primer (GitHub)', type: 'Open Source Book', path: 'https://github.com/donnemartin/system-design-primer' },
-    { title: 'LeetCode Top Interview 150', type: 'Practice List', path: 'https://leetcode.com/studyplan/top-interview-questions/' },
-    { title: 'Star Method for Behavioral Questions', type: 'Articles Guide', path: 'https://www.google.com' }
-  ];
-  const trendData = [
-    { week: 'Wk 1', score: 55 },
-    { week: 'Wk 2', score: 60 },
-    { week: 'Wk 3', score: 64 },
-    { week: 'Wk 4', score: 71 },
-  ];
-  const scoreChartData = [{ name: 'Readiness', value: user.interviewScore, fill: '#8b5cf6' }];
+  const weakAreas = readinessData?.weakAreas || [];
+  const resources = readinessData?.resources || [];
+  const trendData = readinessData?.trendData || [];
+  const interviewScore = readinessData?.interviewScore || user?.interviewScore || 71;
+  const scoreChartData = [{ name: 'Readiness', value: interviewScore, fill: '#8b5cf6' }];
 
   // ----------------------------------------------------
   // MODE 2: INTERACTIVE CODING ARENA STATE

@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
+import { useQuery } from '@tanstack/react-query';
 import {
   Code,
   Clock,
@@ -12,14 +13,20 @@ import {
   X
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
-import { projects } from '../data/mockData';
+import { projectsAPI } from '../services/api';
 
 export default function ProjectRecommendations() {
   const { addActivity } = useApp();
   const [level, setLevel] = useState('intermediate');
   const [selectedProject, setSelectedProject] = useState(null);
 
-  const activeProjects = projects[level] || [];
+  const { data: projectGroups = { beginner: [], intermediate: [], advanced: [] }, isLoading } = useQuery({
+    queryKey: ['projects'],
+    queryFn: () => projectsAPI.getAll().then(r => r.data),
+    staleTime: 1000 * 60 * 2,
+  });
+
+  const activeProjects = projectGroups[level] || [];
 
   const handleOpenBlueprint = (proj) => {
     setSelectedProject(proj);
@@ -56,60 +63,66 @@ export default function ProjectRecommendations() {
       </div>
 
       {/* Projects Grid */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-        {activeProjects.map((proj) => (
-          <motion.div
-            layoutId={`proj-card-${proj.id}`}
-            key={proj.id}
-            onClick={() => handleOpenBlueprint(proj)}
-            className="card p-6 flex flex-col justify-between gap-5 cursor-pointer hover:-translate-y-1 transition-all duration-300 relative"
-          >
-            {/* Impact score badge */}
-            <div className="absolute top-6 right-6">
-              <span className={`badge ${proj.impact >= 90 ? 'badge-emerald' : 'badge-indigo'} text-xs font-bold px-2 py-1`}>
-                Impact: {proj.impact}%
-              </span>
-            </div>
-
-            <div className="space-y-3">
-              <div className="p-2 rounded-lg bg-indigo-500/10 border border-indigo-500/20 text-indigo-400 w-fit">
-                <Code className="h-5 w-5" />
-              </div>
-              <div>
-                <h3 className="font-extrabold text-base text-primary leading-tight pr-24">{proj.title}</h3>
-                <span className="text-[10px] text-muted font-bold uppercase tracking-wider block mt-1">
-                  Difficulty: {proj.difficulty}
+      {isLoading ? (
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+          {[...Array(4)].map((_, i) => <div key={i} className="card p-6 h-56 animate-pulse bg-secondary/40" />)}
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+          {activeProjects.map((proj) => (
+            <motion.div
+              layoutId={`proj-card-${proj.id}`}
+              key={proj.id}
+              onClick={() => handleOpenBlueprint(proj)}
+              className="card p-6 flex flex-col justify-between gap-5 cursor-pointer hover:-translate-y-1 transition-all duration-300 relative"
+            >
+              {/* Impact score badge */}
+              <div className="absolute top-6 right-6">
+                <span className={`badge ${proj.impact >= 90 ? 'badge-emerald' : 'badge-indigo'} text-xs font-bold px-2 py-1`}>
+                  Impact: {proj.impact}%
                 </span>
               </div>
-              <p className="text-xs text-secondary leading-relaxed">
-                {proj.description || 'Build an industry-grade application covering client interfaces, databases, and microservices architectures.'}
-              </p>
-            </div>
 
-            <div className="space-y-2 pt-3 border-t border-subtle text-xs">
-              <div className="flex justify-between">
-                <span className="text-muted">Tech Stack</span>
-                <div className="flex gap-1.5 font-semibold text-primary">
-                  {proj.stack.slice(0, 3).map((s, idx) => (
-                    <span key={idx} className="badge badge-indigo text-[9px]">{s}</span>
-                  ))}
+              <div className="space-y-3">
+                <div className="p-2 rounded-lg bg-indigo-500/10 border border-indigo-500/20 text-indigo-400 w-fit">
+                  <Code className="h-5 w-5" />
+                </div>
+                <div>
+                  <h3 className="font-extrabold text-base text-primary leading-tight pr-24">{proj.title}</h3>
+                  <span className="text-[10px] text-muted font-bold uppercase tracking-wider block mt-1">
+                    Difficulty: {proj.difficulty}
+                  </span>
+                </div>
+                <p className="text-xs text-secondary leading-relaxed">
+                  {proj.description || 'Build an industry-grade application covering client interfaces, databases, and microservices architectures.'}
+                </p>
+              </div>
+
+              <div className="space-y-2 pt-3 border-t border-subtle text-xs">
+                <div className="flex justify-between">
+                  <span className="text-muted">Tech Stack</span>
+                  <div className="flex gap-1.5 font-semibold text-primary">
+                    {(proj.stack || []).slice(0, 3).map((s, idx) => (
+                      <span key={idx} className="badge badge-indigo text-[9px]">{s}</span>
+                    ))}
+                  </div>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-muted">Estimated Duration</span>
+                  <span className="font-bold text-secondary flex items-center gap-1">
+                    <Clock className="h-3 w-3" /> {proj.duration}
+                  </span>
                 </div>
               </div>
-              <div className="flex justify-between">
-                <span className="text-muted">Estimated Duration</span>
-                <span className="font-bold text-secondary flex items-center gap-1">
-                  <Clock className="h-3 w-3" /> {proj.duration}
-                </span>
-              </div>
-            </div>
 
-            <div className="flex justify-between items-center text-xs text-indigo-400 font-bold mt-1 group">
-              <span>View Blueprint Blueprint</span>
-              <ChevronRight className="h-4 w-4 transform group-hover:translate-x-1 transition-transform" />
-            </div>
-          </motion.div>
-        ))}
-      </div>
+              <div className="flex justify-between items-center text-xs text-indigo-400 font-bold mt-1 group">
+                <span>View Blueprint Details</span>
+                <ChevronRight className="h-4 w-4 transform group-hover:translate-x-1 transition-transform" />
+              </div>
+            </motion.div>
+          ))}
+        </div>
+      )}
 
       {/* Blueprint Detail Modal */}
       <AnimatePresence>
@@ -167,7 +180,7 @@ export default function ProjectRecommendations() {
                 <div>
                   <h4 className="text-xs font-bold text-secondary mb-2.5 uppercase tracking-wider">Skills Gained</h4>
                   <div className="flex flex-wrap gap-2">
-                    {selectedProject.skills.map((s, idx) => (
+                    {(selectedProject.skills || []).map((s, idx) => (
                       <span key={idx} className="badge badge-cyan text-xs">{s}</span>
                     ))}
                   </div>
